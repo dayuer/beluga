@@ -128,6 +128,7 @@ export function milestoneHeadWidth(h: MilestoneHead, measure: MeasureText = gues
   const live = h.live ? Math.min(LIVE_MAX, 20 + 11 + 6 + measure(h.live.label, 11.5, 600) + (h.live.sub ? 6 + measure(h.live.sub, 11.5, 500) : 0) + 6 + 18) : 0;
   return 32 + 22 + 10 + titles + (live ? 10 + live : 0) + 2;
 }
+
 /** The gate bar: a head row, then a row per criterion (one or two lines each). */
 export const GATE = { head: 34, line: 16, row: 5, foot: 12, padX: 14, bullet: 22 } as const;
 /** A folded milestone: one summary row, as wide as its title needs (beside `chrome`: its tick, counts, chip and chevron) within these. */
@@ -178,7 +179,8 @@ export interface MilestoneFrame extends Size {
 
 /**
  * A milestone's box from its tasks' layout (`inner`: ELK's size for them, its head's room included)
- * and its criteria. Open: at least MILESTONE.minWidth wide, the gate a bar across its foot. Folded:
+ * and its criteria. Open: at least MILESTONE.minWidth wide, and as wide as its `head` needs
+ * (milestoneHeadWidth) up to MILESTONE.maxWidth, the gate a bar across its foot. Folded:
  * one summary row, wide enough for its `title`. `height` stretches an open box, its gate staying
  * at the foot.
  */
