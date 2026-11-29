@@ -50,7 +50,7 @@ describe('the agents you can pick', () => {
 
   it('every runtime with its models; one not set up stays, greyed, saying why', () => {
     const options = agentChoices(runtimes, claude);
-    // Antigravity is one of your ACP agents: not in the list until you add it.
+    // Antigravity isn't offered in this fork: not in the list.
     expect(options.map((o) => o.label)).toEqual(['Claude', 'Claude · Opus', 'Codex', 'Codex · GPT-5.5', 'OpenCode', 'Copilot', 'Local model']);
     expect(options.find((o) => o.runtime === 'opencode')).toMatchObject({ disabled: true, why: "OpenCode isn't set up on this Mac yet", mark: 'opencode' });
     expect(options.find((o) => o.runtime === 'copilot')).toMatchObject({ disabled: true, why: "GitHub Copilot CLI isn't set up on this Mac yet", mark: 'copilot' });

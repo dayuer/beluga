@@ -6,7 +6,6 @@ import { openCodeRuntime } from './opencode/index.js';
 import { findOpenCode } from './opencode/connection.js';
 import { copilotRuntime } from './copilot/index.js';
 import { findCopilot } from './copilot/connection.js';
-import { antigravityApiRuntime, antigravityRuntime } from './antigravity/index.js';
 import { acpAgents } from './acp/agents.js';
 import { findAcpCommand } from './acp/connection.js';
 import { ACP_CAPABILITIES, type AcpAgentEntry, specOf } from './acp/entry.js';
@@ -17,7 +16,7 @@ import type { AgentRuntime, RuntimeId, RuntimeStatus } from './types.js';
 /** The runtime an agent runs on when none is named. */
 export const DEFAULT_RUNTIME: RuntimeId = 'claude';
 
-/** The fixed runtimes ("Your agents"): every Beluga has them. */
+/** The fixed runtimes ("Your agents"): every Beluga has them. In this fork Antigravity is neither one of them nor an ACP agent: it isn't offered. */
 const RUNTIMES: ReadonlyMap<RuntimeId, AgentRuntime> = new Map([
   [claudeRuntime.id, claudeRuntime],
   [codexRuntime.id, codexRuntime],
@@ -28,9 +27,6 @@ const RUNTIMES: ReadonlyMap<RuntimeId, AgentRuntime> = new Map([
 /** One runtime per ACP agent of yours, made once (made again when you change its command). */
 const made = new Map<string, { readonly key: string; readonly rt: AgentRuntime }>();
 function acpRuntimeOf(entry: AcpAgentEntry): AgentRuntime {
-  // Antigravity runs on its own runtime on the ACP core (its extension: quota, questions, /compact…).
-  if (entry.id === antigravityRuntime.id) return antigravityRuntime;
-  if (entry.id === antigravityApiRuntime.id) return antigravityApiRuntime;
   const key = JSON.stringify([entry.label, entry.command, entry.args, entry.env ?? {}]);
   const had = made.get(entry.id);
   if (had?.key === key) return had.rt;
