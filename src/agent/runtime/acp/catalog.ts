@@ -5,40 +5,11 @@ import type { AcpAgentEntry } from './entry.js';
  * Registry starts it (cdn.agentclientprotocol.com/registry). None is there by default: you add one
  * in Settings › Agent › ACP agents once its CLI is on this computer, and only then does it show in
  * the agent pickers. The ids are short and stable: they're what a conversation's AgentRef keeps.
- * Claude, Codex, OpenCode and Copilot have runtimes of their own and aren't here.
- *
- * Antigravity runs on a runtime of its own on the ACP core (antigravity/, with its extension);
- * every other one on the generic ACP runtime (runtime.ts, generic.ts), with ACP_CAPABILITIES.
+ * Claude, Codex, OpenCode, Copilot and (in this fork) Antigravity have runtimes of their own and
+ * aren't here: they're in "Your agents". Every one here runs on the generic ACP runtime (runtime.ts,
+ * generic.ts), with ACP_CAPABILITIES.
  */
 export const BUILTIN_ACP_AGENTS: readonly AcpAgentEntry[] = [
-  {
-    id: 'antigravity',
-    label: 'Antigravity',
-    command: 'agy',
-    args: ['acp'],
-    source: 'builtin',
-    registryId: 'antigravity-acp',
-    pathVar: 'BELUGA_AGY_PATH',
-    searchDirs: ['~/.local/bin'],
-    install: 'Install the Antigravity CLI: curl -fsSL https://antigravity.google/cli/install.sh | bash',
-    signIn: { words: 'Run agy in Terminal once to sign in with your Google account', command: ['agy'] },
-    website: 'https://antigravity.google',
-    description: 'Gemini, and the Claude and GPT-OSS models your Antigravity plan has',
-  },
-  {
-    // The same CLI on a Gemini API key, in a folder of its own (antigravity/sign-in.ts): Beluga may run it on its own (plans, Sentinels).
-    id: 'antigravity-api',
-    label: 'Antigravity (API key)',
-    command: 'agy',
-    args: ['acp'],
-    source: 'builtin',
-    pathVar: 'BELUGA_AGY_PATH',
-    searchDirs: ['~/.local/bin'],
-    install: 'Install the Antigravity CLI: curl -fsSL https://antigravity.google/cli/install.sh | bash',
-    signIn: { words: 'Add GEMINI_API_KEY in Settings › Environment: a Gemini API key, from aistudio.google.com/apikey' },
-    website: 'https://aistudio.google.com/apikey',
-    description: 'Antigravity on a Gemini API key, billed per token: for plans, Sentinels and what Beluga starts on its own',
-  },
   {
     id: 'cursor',
     label: 'Cursor',

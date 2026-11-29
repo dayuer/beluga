@@ -1,6 +1,6 @@
 # ACP agents
 
-Beluga runs an ACP agent (an agent with an [Agent Client Protocol](https://agentclientprotocol.com) server) through one core, `src/agent/runtime/acp/`: Antigravity, and any other ACP agent you add.
+Beluga runs an ACP agent (an agent with an [Agent Client Protocol](https://agentclientprotocol.com) server) through one core, `src/agent/runtime/acp/`: Antigravity (in this fork one of Your agents, not an entry in the ACP list), and any other ACP agent you add.
 
 ## Your ACP agents
 

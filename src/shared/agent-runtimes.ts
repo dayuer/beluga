@@ -36,25 +36,18 @@ export type RuntimeState = 'ready' | 'signed_out' | 'missing' | 'no_endpoint';
 
 /**
  * Every runtime Beluga has a name for, in picker order, with what's missing when it isn't set up.
- * The fixed ones ("Your agents") are always listed; an `acp` one (Antigravity) is one of your ACP
- * agents: listed only once you added it (Settings › Agent › ACP agents), after the fixed ones.
+ * The fixed ones ("Your agents", Antigravity too in this fork) are always listed; an `acp` one is
+ * one of your ACP agents: listed only once you added it (Settings › Agent › ACP agents), after them.
  */
 export const KNOWN_RUNTIMES: ReadonlyArray<{ readonly id: string; readonly label: string; readonly missing: string; readonly acp?: true }> = [
   { id: 'claude', label: 'Claude', missing: `Claude Code isn't signed in on ${THIS_COMPUTER}` },
   { id: 'codex', label: 'Codex', missing: `Codex isn't set up on ${THIS_COMPUTER} yet` },
   { id: 'opencode', label: 'OpenCode', missing: `OpenCode isn't set up on ${THIS_COMPUTER} yet` },
   { id: 'copilot', label: 'Copilot', missing: `GitHub Copilot CLI isn't set up on ${THIS_COMPUTER} yet` },
-  { id: 'antigravity', label: 'Antigravity', missing: `The Antigravity CLI isn't set up on ${THIS_COMPUTER} yet`, acp: true },
-  { id: 'antigravity-api', label: 'Antigravity (API key)', missing: 'Antigravity (API key) needs GEMINI_API_KEY in Settings › Environment', acp: true },
+  // In this fork Antigravity is one of "Your agents", not an ACP agent you add.
+  { id: 'antigravity', label: 'Antigravity', missing: `The Antigravity CLI isn't set up on ${THIS_COMPUTER} yet` },
   { id: 'local', label: 'Local model', missing: 'No local model endpoint is set' },
 ];
-
-/**
- * Antigravity's two agents (agent/runtime/antigravity/sign-in.ts): your Google account, which takes
- * only what you send it yourself, and a Gemini API key, which Beluga may run on its own (plans too).
- */
-export const AGY_RUNTIMES = ['antigravity', 'antigravity-api'] as const;
-export const isAgyRuntime = (id: string | undefined): boolean => id === 'antigravity' || id === 'antigravity-api';
 
 /** The fixed runtimes ("Your agents"): listed whether this Mac runs them or not. */
 export const FIXED_RUNTIMES = KNOWN_RUNTIMES.filter((r) => !r.acp);

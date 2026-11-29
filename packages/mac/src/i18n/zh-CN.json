@@ -13068,7 +13068,7 @@
  "On {0}{1}": "在 {0} 上{1}",
  "Signed out": "未登录",
  "The ACP Registry can’t be reached right now. Your agents still work.": "现在连不上 ACP Registry。已添加的智能体照常能用。",
- "{0} More agents, Antigravity, Cursor, Gemini CLI and others, are added there under ACP agents.": "{0}更多智能体（Antigravity、Cursor、Gemini CLI 等）在那里的 ACP 智能体下添加。",
+ "{0} More agents, Cursor, Gemini CLI and others, are added there under ACP agents.": "{0}更多智能体（Cursor、Gemini CLI 等）在那里的 ACP 智能体下添加。",
  "This agent keeps its own context over ACP, so there’s no Compact for it; a /compact of its own runs as typed.": "这个智能体通过 ACP 自己管理上下文，所以没有“压缩”；它自己的 /compact 会按原样执行。",
  "On this agent a fork starts a new conversation: the files come along, the chat so far doesn’t.": "在这个智能体上，分叉会开始一段新对话：文件会带过去，之前的聊天不会。",
  "On this agent, going back puts the files back but starts a new conversation from your edited message.": "在这个智能体上，回退会把文件恢复，但会从你修改后的消息开始一段新对话。",

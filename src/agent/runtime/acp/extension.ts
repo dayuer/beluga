@@ -69,6 +69,6 @@ export interface AcpExtension {
    * runs. Failing to make them ready starts it without them too.
    */
   launch?(): Promise<readonly string[]>;
-  /** The variables it starts with (from the run's own): what picks its sign-in, for one with several (Antigravity's). */
+  /** The variables it starts with (from the run's own): without the ones that would pick another sign-in (Antigravity's: always your Google account). */
   environment?(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
 }
