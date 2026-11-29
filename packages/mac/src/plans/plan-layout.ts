@@ -78,12 +78,15 @@ export const COMPACT_STATES: ReadonlySet<string> = new Set(['done', 'planned', '
 
 export const taskSize = (state: string, width: number = TASK_CARD.width): Size => ({ width, height: COMPACT_STATES.has(state) ? TASK_COMPACT.height : TASK_CARD.height });
 
-/** What a task card's top row holds (.taskTop in plans.module.css): its key, the agent at work on it, its chat mark and points. */
+/** What a task card's top row holds (.taskTop in plans.module.css): its key, its New or Changed chip, the agent at work on it, its chat mark, points and person. */
 export interface TaskTop {
   readonly key: string;
+  /** Its New or Changed chip's word, as drawn. */
+  readonly mark?: string;
   readonly agent?: string;
   readonly chat?: boolean;
   readonly points?: boolean;
+  readonly forYou?: boolean;
 }
 
 /**
@@ -94,7 +97,7 @@ export interface TaskTop {
 export function taskWidth(tops: readonly TaskTop[], measure: MeasureText = guessWidth): number {
   // 12 + 12 padding, the state icon (12) and a 6px gap between each part.
   const want = (t: TaskTop): number =>
-    24 + 12 + 6 + measure(t.key, 11, 500) + (t.agent ? 6 + 14 + measure(t.agent, 11) : 0) + (t.chat ? 6 + 18 : 0) + (t.points ? 6 + 17 : 0) + 2;
+    24 + 12 + 6 + measure(t.key, 11, 500) + (t.mark ? 6 + 12 + measure(t.mark, 10, 650) : 0) + (t.agent ? 6 + 14 + measure(t.agent, 11) : 0) + (t.chat ? 6 + 18 : 0) + (t.points ? 6 + 17 : 0) + (t.forYou ? 6 + 12 : 0) + 2;
   const widest = Math.max(TASK_CARD.width, ...tops.map(want));
   return Math.round(Math.min(TASK_CARD_MAX, widest));
 }

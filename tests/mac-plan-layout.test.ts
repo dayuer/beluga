@@ -107,6 +107,12 @@ describe('the plan graph’s geometry', () => {
     expect(taskSize('done', long)).toEqual({ width: long, height: TASK_COMPACT.height });
   });
 
+  it('counts a card’s New or Changed chip and its person mark, so its agent isn’t cut short', () => {
+    const top = { key: 'SHP-559', agent: 'Claude (Sonnet 4.6)', chat: true };
+    expect(taskWidth([{ ...top, mark: '已更改' }])).toBeGreaterThan(taskWidth([top]));
+    expect(taskWidth([{ ...top, forYou: true }])).toBeGreaterThan(taskWidth([top]));
+  });
+
   it('folds a milestone into one summary row, whatever its tasks and criteria', () => {
     const f = milestoneFrame({ width: 900, height: 400 }, ['a', 'b', 'c'], true, 700);
     expect(f).toMatchObject({ folded: true, width: FOLDED.maxWidth, height: FOLDED.height, shiftX: 0 });

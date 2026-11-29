@@ -182,16 +182,27 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
   const slimKey = useMemo(() => JSON.stringify(shape.milestones.flatMap((m) => m.tasks.filter((t) => COMPACT_STATES.has(byTask.get(t)?.state ?? '')))), [shape, byTask]);
   // What folds (a folded milestone is as wide as its title needs): plain math, no ELK.
   const foldKey = useMemo(() => JSON.stringify(Object.fromEntries([...folded].sort().map((id) => [id, byMs.get(id)?.milestone.title ?? '']))), [byMs, folded]);
-  // How wide each milestone's task cards are (a long agent name on one widens them all): ELK sizes them.
+  // How wide each milestone's task cards are (a long agent name on one widens them all), in the
+  // window's language: ELK sizes them.
   const agentWords = useTaskAgentWords();
   const widthKey = useMemo(
     () =>
       JSON.stringify(
         Object.fromEntries(
-          view.milestones.map((m) => [m.milestone.id, taskWidth(m.tasks.map((t) => ({ key: keys.get(t.task.id) ?? t.task.id, ...(agentWords(t) ? { agent: tr(agentWords(t)!) } : {}), chat: Boolean(t.worktree), points: Boolean(t.task.estimate) })), measureText)]),
+          view.milestones.map((m) => [
+            m.milestone.id,
+            taskWidth(
+              m.tasks.map((t) => {
+                const agent = agentWords(t);
+                const mark = marks.get(t.task.id);
+                return { key: keys.get(t.task.id) ?? t.task.id, ...(mark ? { mark: tr(mark === 'added' ? 'New' : 'Changed') } : {}), ...(agent ? { agent: tr(agent) } : {}), chat: Boolean(t.worktree), points: Boolean(t.task.estimate), forYou: Boolean(t.forYou) };
+              }),
+              measureText,
+            ),
+          ]),
         ),
       ),
-    [view, keys, agentWords],
+    [view, keys, agentWords, marks],
   );
   // How wide each open milestone's head wants to be, to say all of it on one line (its title, state,
   // count, Auto and its agent at work), in the window's language. Its agent's step and time are left
