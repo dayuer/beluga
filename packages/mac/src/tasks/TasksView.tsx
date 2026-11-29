@@ -312,9 +312,12 @@ export function TasksView() {
 /** Tasks of these projects (by name) on your computers, tagged. */
 function RemoteTasks({ projects }: { projects: readonly string[] }) {
   const sources = useRemoteSources();
+  const board = useBoard();
   const names = projects.join('\n');
-  const rows = useMemo(() => remoteTasks(sources).filter((t) => t.item.project !== undefined && names.split('\n').includes(t.item.project)).map((t) => ({ ...t, item: { id: t.item.id, title: t.item.title, sub: `${t.item.key} · ${t.item.status.replace('_', ' ')}`, page: { kind: 'task' as const, id: t.item.id } } })), [sources, names]);
-  return <RemoteList title="Tasks on your computers" rows={rows} />;
+  // A task this board already shows isn't listed again under the computer that also has it.
+  const here = useMemo(() => new Set(board.issues.map((i) => i.id)), [board]);
+  const rows = useMemo(() => remoteTasks(sources, here).filter((t) => t.item.project !== undefined && names.split('\n').includes(t.item.project)).map((t) => ({ ...t, item: { id: t.item.id, title: t.item.title, sub: `${t.item.key} · ${t.item.status.replace('_', ' ')}`, page: { kind: 'task' as const, id: t.item.id } } })), [sources, names, here]);
+  return rows.length ? <div className={t.remote}><RemoteList title="Tasks on your computers" rows={rows} /></div> : null;
 }
 
 /** How the project syncs with Linear, in the bar: syncing, when it last did, or that it needs you. */

@@ -364,6 +364,14 @@
   min-height: 0;
   overflow: auto;
 }
+/* Tasks on your other computers, under the board: a strip of their own, so the board keeps its room. */
+.remote {
+  flex: 0 1 auto;
+  max-height: 30%;
+  overflow: auto;
+  padding: 0 12px 8px;
+  border-top: 1px solid var(--hairline);
+}
 .bodyBoard {
   overflow-x: auto;
   overflow-y: hidden;

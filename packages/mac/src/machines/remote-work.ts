@@ -76,7 +76,9 @@ const projectName = (src: RemoteSource, id: string | undefined): string | undefi
 
 export const remotePlans = (sources: readonly RemoteSource[]) => sources.flatMap((src) => (src.snapshot?.plans ?? []).map((p) => tag(src, { ...p, project: projectName(src, p.projectId) })));
 export const remoteSentinels = (sources: readonly RemoteSource[]) => sources.flatMap((src) => (src.snapshot?.sentinels ?? []).map((x) => tag(src, { ...x, project: projectName(src, x.projectId) })));
-export const remoteTasks = (sources: readonly RemoteSource[]) => sources.flatMap((src) => (src.snapshot?.tasks ?? []).map((t) => tag(src, { ...t, project: projectName(src, t.projectId) })));
+/** A computer's tasks, less the ones this Mac's board already has (a board shared through the team is one set of tasks on both). */
+export const remoteTasks = (sources: readonly RemoteSource[], here: ReadonlySet<string> = new Set()) =>
+  sources.flatMap((src) => (src.snapshot?.tasks ?? []).filter((t) => !here.has(t.id)).map((t) => tag(src, { ...t, project: projectName(src, t.projectId) })));
 export const remoteDashboards = (sources: readonly RemoteSource[]) => sources.flatMap((src) => (src.snapshot?.dashboards ?? []).map((d) => tag(src, d)));
 
 /** "build-box", or "build-box · offline, seen 5 min ago". */
