@@ -387,6 +387,10 @@ export interface Prefs {
   readonly shareUsage: Settings['shareUsage'];
   /** Friends see Seen under their direct messages once one was on your screen (BLG-798). */
   readonly readReceipts: boolean;
+  /** Friends of your friends may find you by name (BLG-1042). */
+  readonly findable: boolean;
+  /** Answer friends' searches for friends of yours, and pass their requests on (BLG-1042). */
+  readonly friendSearch: boolean;
   readonly shell?: string;
   /** Start the terminal's shell as a login shell. */
   readonly shellLogin: boolean;
@@ -825,6 +829,8 @@ export const DEFAULT_PREFS: Prefs = {
   chatClaude: 'everyone',
   shareUsage: 'trusted',
   readReceipts: true,
+  findable: true,
+  friendSearch: true,
   shellLogin: true,
   shellArgs: [],
   claudeArgs: [],
@@ -1394,7 +1400,6 @@ export function reduceDomain(state: DomainState, action: Action): DomainState {
     case 'net_cleared':
     case 'net_files':
     case 'net_live':
-    case 'net_main':
     case 'net_offer':
     case 'net_offer_gone':
     case 'net_calls':
