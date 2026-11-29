@@ -50,6 +50,12 @@ Synon Studio（客户邀请与模板、联邦制自动接单、我的共享）�
 | `feat/acp-hardening`、`fix/agy-project-rules` | 已提交的部分早在 `topic/plans` 里；tag 指向的最后一个提交是收编时没提交的改动（WIP，没做完也没测） | 未提 |
 | `fork/limit-next-model`、`docs/model-team`、`plan/synon-studio-ui-p1-p12`、`topic/studio`、`archive/main-2026-11-17`、`archive/native-upstream-3.6-2026-11-17`、`archive/abandoned-custom-route-2026-11-18` | 不合，只留 tag | — |
 | `pr-assets/*`（10 个） | 不合，只留同名 tag | — |
+
+2026-11-29 收编的分支：
+
+| 分支 / tag | 合进 | 上游 |
+|---|---|---|
+| `feat/agy-own-agent` | `topic/plans`：Antigravity 不再在 ACP 列表和「你的智能体」里，API key 版删除，运行时代码保留 | 未提 |
 | `topic/chinese` | `topic/fixes` → `topic/plans`（中文和回复语言，`src/shared/reply-language.ts`） | 未提，已是上游写法 |
 | `topic/native` | `topic/fixes`（`-s ours`：和上游已没有差别） | beluga-labs/beluga#584 已合并 |
 | `fix/plan-carried-task-state` / `fix/plan-carried-task` | `topic/fixes`（dayuer/beluga#115）→ `topic/plans` | beluga-labs/beluga#628 已合并（上游写法的分支是 `fix/plan-carried-task`，截图在 `pr-assets/plan-carried-task`） |
