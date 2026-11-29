@@ -523,14 +523,14 @@ describe('around a run', () => {
     expect(ids.some((id) => existsSync(path.join(dir, 'conversations', `${id}.db`)))).toBe(false);
   });
 
-  it('is one of Your agents (not an ACP agent you add), signs in by starting agy, and wears its own mark', () => {
-    // In this fork it's a fixed runtime: registered on every Beluga, and not in the ACP list.
-    expect(runtimeFor('antigravity')?.label).toBe('Antigravity');
-    expect(isFixedRuntime('antigravity')).toBe(true);
+  it('is not offered in this fork (neither one of Your agents nor an ACP agent), and wears its own mark', () => {
+    expect(runtimeFor('antigravity')).toBeUndefined();
+    expect(isFixedRuntime('antigravity')).toBe(false);
     expect(acpAgents.add('antigravity').ok).toBe(false);
     expect(BUILTIN_ACP_AGENTS.some((a) => a.id.startsWith('antigravity'))).toBe(false);
+    expect(signInCommand('antigravity')).toBeUndefined();
+    // Its runtime stays in the code, for this fork to offer again.
     expect(createAntigravityRuntime().capabilities).toBe(ANTIGRAVITY_CAPABILITIES);
-    expect(signInCommand('antigravity')?.at(-1)).toMatch(/agy$/);
     expect(agentMark({ runtime: 'antigravity' })).toBe('antigravity');
     expect(modelMark('gemini-3.8-flash', 'antigravity')).toBe('antigravity');
     expect(modelMark('claude-opus-4-6-thinking', 'antigravity')).toBe('anthropic');

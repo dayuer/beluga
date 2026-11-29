@@ -14,8 +14,6 @@ import { DEMO_PROVIDER_MODELS, demoDescription } from '../agent/runtime/opencode
 import { createCopilotRuntime } from '../agent/runtime/copilot/index.js';
 import { ScriptedCopilot } from '../agent/runtime/copilot/scripted.js';
 import { AUTO_MODEL } from '../agent/runtime/copilot/status.js';
-import { createAntigravityRuntime } from '../agent/runtime/antigravity/index.js';
-import { ScriptedAgy } from '../agent/runtime/antigravity/scripted.js';
 import { findConversation } from '../agent/runtime/claude/claude-sessions.js';
 import { otherTools } from '../agent/other-tools.js';
 import { copyNative, pasteText } from '../core/clipboard.js';
@@ -103,16 +101,6 @@ function demoCopilot(): AgentRuntime {
   const names: Readonly<Record<string, string>> = { 'claude-sonnet-4.5': 'Claude Sonnet 4.5', 'gpt-5.3-codex': 'GPT-5.3-Codex' };
   const models = [AUTO_MODEL, ...offered.map((value) => ({ value, label: names[value] ?? value, description: '' }))];
   return createCopilotRuntime({ connect: scripted.connect, status: async () => ({ state: 'ready', models }) });
-}
-
-/** The demo's Antigravity: ready, on a plan with Gemini (its thinking levels) and a Claude model. */
-function demoAntigravity(): AgentRuntime {
-  const scripted = new ScriptedAgy({ stepMs: 600, models: ['gemini-3.8-flash', 'claude-sonnet-4-6'] });
-  const models = [
-    { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', description: '', efforts: ['low', 'medium', 'high'] },
-    { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6 (Thinking)', description: '' },
-  ];
-  return createAntigravityRuntime({ connect: scripted.connect, status: async () => ({ state: 'ready', models }) });
 }
 
 let claudeWithStatus: AgentRuntime | undefined;
@@ -337,7 +325,7 @@ export async function buildCore(input: Config, hooks: CoreHooks, opts: { readonl
   let closing = false;
   let saveAsked = false;
   const workspaces = demo ? await createDemoWorkspaces() : new WorkspaceManager();
-  // In this fork Antigravity is one of "Your agents" (agent/runtime/registry.ts), not an ACP agent: nothing to carry over.
+  // Antigravity isn't offered in this fork (agent/runtime/registry.ts): nothing to carry over to your ACP list.
   // The demo reads Claude Code's conversations only from a pretend ~/.claude (BELUGA_CLAUDE_HOME, the e2e's), never yours.
   const readsClaude = !demo || Boolean(belugaEnv('CLAUDE_HOME'));
   if (demo && readsClaude) process.env.CLAUDE_CONFIG_DIR = claudeHome();
@@ -364,7 +352,7 @@ export async function buildCore(input: Config, hooks: CoreHooks, opts: { readonl
       : undefined,
     // The demo's Codex, OpenCode, Copilot and Antigravity: the real runtimes over a scripted app-server, a
     // scripted `opencode acp`, a scripted `copilot --acp` and a scripted `agy acp`, so a worktree can run on any (BLG-462, BLG-686, BLG-873).
-    ...(demo ? { alsoRuntimes: [createCodexRuntime({ connect: new ScriptedCodex({ stepMs: 600 }).connect }), demoOpenCode(), demoCopilot(), demoAntigravity()] } : {}),
+    ...(demo ? { alsoRuntimes: [createCodexRuntime({ connect: new ScriptedCodex({ stepMs: 600 }).connect }), demoOpenCode(), demoCopilot()] } : {}),
     // Your agent through the runtime seam (agent/runtime): Claude, the only one registered yet.
     ...(!demo && config.agent
       ? {
@@ -500,21 +488,6 @@ export async function buildCore(input: Config, hooks: CoreHooks, opts: { readonl
       // A second and a third provider, so the Usage tab shows a card for each shape (BLG-458).
       session.updateUsage({ plan: 'plus', windows: [{ label: 'Weekly', pct: 24 }] }, { runtime: 'codex', model: 'gpt-5', label: 'Codex' });
       session.updateUsage({ tokens: { input: 182_000, output: 41_500 }, tokensPerSec: 38 }, { runtime: 'local', model: 'qwen3', label: 'Local' });
-      // Antigravity's quota per group of models, its 5-hour and weekly limits, on a card of its own.
-      const refill = Date.now() + 3 * 60 * 60_000;
-      const week = Date.now() + 6 * 24 * 60 * 60_000;
-      session.updateUsage(
-        {
-          plan: 'AI Ultra',
-          windows: [
-            { group: 'Gemini Models', label: '5-hour', pct: 25, resetsAt: refill },
-            { group: 'Gemini Models', label: 'Weekly', pct: 8, resetsAt: week },
-            { group: 'Claude and GPT models', label: '5-hour', pct: 0, resetsAt: refill + 20 * 60_000 },
-            { group: 'Claude and GPT models', label: 'Weekly', pct: 0, resetsAt: week + 2 * 60 * 60_000 },
-          ],
-        },
-        { runtime: 'antigravity', label: 'Antigravity' },
-      );
       // An ACP agent without a quota: its card shows its week from your stats.
       session.updateUsage({ signedIn: true }, { runtime: 'cursor', label: 'Cursor' });
     }, 300);

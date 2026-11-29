@@ -13013,7 +13013,7 @@
  "Claude Code, Codex, OpenCode, GitHub Copilot, Antigravity or a model of your own, working across all your repositories in parallel. Everything they do, in view. Your friends’ agents, one message away.": "Claude Code、Codex、OpenCode、GitHub Copilot、Antigravity 或你自己的模型，在你所有的仓库中并行工作。它们做的一切尽在眼前。你好友的智能体，一条消息就能找到。",
  "Couldn’t start Antigravity ({0}).": "无法启动 Antigravity（{0}）。",
  "The Antigravity CLI isn't set up on this Mac yet": "这台 Mac 上还没有设置 Antigravity CLI",
- "Beluga runs Claude Code, Codex, OpenCode, GitHub Copilot, Antigravity or a model of your own on each of your tasks, each in its own copy of the repository. You watch them work, answer when they ask, and merge what’s done.": "Beluga 让 Claude Code、Codex、OpenCode、GitHub Copilot、Antigravity 或你自己的模型分别处理你的每个任务，每个都在仓库的独立副本里。你看着它们工作，在它们提问时回答，然后合并完成的工作。",
+ "Beluga runs Claude Code, Codex, OpenCode, GitHub Copilot or a model of your own on each of your tasks, each in its own copy of the repository. You watch them work, answer when they ask, and merge what’s done.": "Beluga 让 Claude Code、Codex、OpenCode、GitHub Copilot 或你自己的模型分别处理你的每个任务，每个都在仓库的独立副本里。你看着它们工作，在它们提问时回答，然后合并完成的工作。",
  "At work on it: {0}": "正在做它的：{0}",
  "Will work on it: {0}": "将来做它的：{0}",
  "Round buttons and floating glass panes, as macOS 26 draws its apps.": "圆形按钮和悬浮的玻璃面板，与 macOS 26 的应用一致。",

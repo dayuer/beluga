@@ -27,7 +27,7 @@ const scripted = new ScriptedCopilot();
 runtimeConformance('acp (generic)', () => generic(scripted));
 
 describe('the built-in ACP agents', () => {
-  it('has the agents T3 Code runs as its own (not Antigravity: one of Your agents in this fork), each a valid, unique runtime id', () => {
+  it('has the agents T3 Code runs as its own (not Antigravity: not offered in this fork), each a valid, unique runtime id', () => {
     const ids = BUILTIN_ACP_AGENTS.map((a) => a.id);
     expect(ids.some((id) => id.startsWith('antigravity'))).toBe(false);
     for (const id of ['cursor', 'grok', 'kiro', 'muse', 'pi', 'fx', 'gemini', 'qwen']) expect(ids).toContain(id);
@@ -77,7 +77,7 @@ describe('your ACP agents', () => {
     expect(agents.add('gemini')).toEqual({ ok: true, id: 'gemini' });
     expect(agents.add('cursor')).toEqual({ ok: true, id: 'cursor' });
     expect(agents.list().map((a) => a.id)).toEqual(['gemini', 'cursor']);
-    // Antigravity is one of Your agents in this fork: not one to add here.
+    // Antigravity isn't offered in this fork: not one to add here.
     expect(agents.add('antigravity').ok).toBe(false);
     expect(agents.available().map((a) => a.id)).not.toContain('gemini');
     // Adding one twice keeps one.
@@ -201,9 +201,9 @@ describe('a run on a generic ACP agent', () => {
 describe('your ACP agents in the pickers', () => {
   it('lists them after the fixed agents, each only once you added it', () => {
     const runs = (ids: string[]) => (id: string) => (ids.includes(id) ? {} : undefined);
-    expect(runtimeChoices(runs(['claude'])).map((c) => c.id)).toEqual(['claude', 'codex', 'opencode', 'copilot', 'antigravity', 'local']);
+    expect(runtimeChoices(runs(['claude'])).map((c) => c.id)).toEqual(['claude', 'codex', 'opencode', 'copilot', 'local']);
     const added = runtimeChoices(runs(['claude', 'antigravity', 'cursor']), [{ id: 'cursor', label: 'Cursor' }, { id: 'claude', label: 'Dup' }]);
-    expect(added.map((c) => c.id)).toEqual(['claude', 'codex', 'opencode', 'copilot', 'antigravity', 'local', 'cursor']);
+    expect(added.map((c) => c.id)).toEqual(['claude', 'codex', 'opencode', 'copilot', 'local', 'cursor']);
     expect(added.find((c) => c.id === 'cursor')).toMatchObject({ available: true, label: 'Cursor' });
   });
 

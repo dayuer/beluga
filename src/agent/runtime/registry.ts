@@ -6,8 +6,6 @@ import { openCodeRuntime } from './opencode/index.js';
 import { findOpenCode } from './opencode/connection.js';
 import { copilotRuntime } from './copilot/index.js';
 import { findCopilot } from './copilot/connection.js';
-import { antigravityRuntime } from './antigravity/index.js';
-import { findAgy } from './antigravity/connection.js';
 import { acpAgents } from './acp/agents.js';
 import { findAcpCommand } from './acp/connection.js';
 import { ACP_CAPABILITIES, type AcpAgentEntry, specOf } from './acp/entry.js';
@@ -18,13 +16,12 @@ import type { AgentRuntime, RuntimeId, RuntimeStatus } from './types.js';
 /** The runtime an agent runs on when none is named. */
 export const DEFAULT_RUNTIME: RuntimeId = 'claude';
 
-/** The fixed runtimes ("Your agents"): every Beluga has them. In this fork Antigravity is one of them, not an ACP agent you add. */
+/** The fixed runtimes ("Your agents"): every Beluga has them. In this fork Antigravity is neither one of them nor an ACP agent: it isn't offered. */
 const RUNTIMES: ReadonlyMap<RuntimeId, AgentRuntime> = new Map([
   [claudeRuntime.id, claudeRuntime],
   [codexRuntime.id, codexRuntime],
   [openCodeRuntime.id, openCodeRuntime],
   [copilotRuntime.id, copilotRuntime],
-  [antigravityRuntime.id, antigravityRuntime],
 ]);
 
 /** One runtime per ACP agent of yours, made once (made again when you change its command). */
@@ -72,7 +69,6 @@ export function signInCommand(id: RuntimeId): readonly string[] | undefined {
   if (id === codexRuntime.id) return [findCodex() ?? 'codex', 'login'];
   if (id === openCodeRuntime.id) return [findOpenCode() ?? 'opencode', 'auth', 'login'];
   if (id === copilotRuntime.id) return [findCopilot() ?? 'copilot', 'login'];
-  if (id === antigravityRuntime.id) return [findAgy() ?? 'agy'];
   const entry = acpAgents.get(id);
   const cmd = entry?.signIn?.command;
   if (!entry || !cmd?.length) return undefined;

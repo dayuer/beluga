@@ -5,9 +5,9 @@ import type { AcpAgentEntry } from './entry.js';
  * Registry starts it (cdn.agentclientprotocol.com/registry). None is there by default: you add one
  * in Settings › Agent › ACP agents once its CLI is on this computer, and only then does it show in
  * the agent pickers. The ids are short and stable: they're what a conversation's AgentRef keeps.
- * Claude, Codex, OpenCode, Copilot and (in this fork) Antigravity have runtimes of their own and
- * aren't here: they're in "Your agents". Every one here runs on the generic ACP runtime (runtime.ts,
- * generic.ts), with ACP_CAPABILITIES.
+ * Claude, Codex, OpenCode and Copilot have runtimes of their own and aren't here: they're in "Your
+ * agents". Antigravity isn't offered in this fork, here or there. Every one here runs on the generic
+ * ACP runtime (runtime.ts, generic.ts), with ACP_CAPABILITIES.
  */
 export const BUILTIN_ACP_AGENTS: readonly AcpAgentEntry[] = [
   {
