@@ -19,7 +19,7 @@ export function TaskAgentChip({ plan, t }: { plan?: { readonly agent?: AgentRef;
   if (!seen.agent) return null;
   const words = taskAgentWords(seen.agent);
   return (
-    <span className={f.taskAgent} data-ran={seen.ran ? 'yes' : 'no'} title={seen.ran ? `At work on it: ${words}` : `Will work on it: ${words}`}>
+    <span className={f.taskAgent} data-ran={seen.ran ? 'yes' : 'no'} data-in={plan ? 'outline' : 'canvas'} title={seen.ran ? `At work on it: ${words}` : `Will work on it: ${words}`}>
       <Icon name={runtimeMark(seen.agent.runtime)} size={10} />
       <span>{words}</span>
     </span>

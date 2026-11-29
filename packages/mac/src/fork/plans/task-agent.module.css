@@ -18,3 +18,9 @@
 .taskAgent[data-ran='no'] {
   opacity: 0.7;
 }
+/* A narrow outline row (two columns): the agent's mark alone, its name in the tooltip, so the task's title keeps its room. */
+@container (max-width: 560px) {
+  .taskAgent[data-in='outline'] > span {
+    display: none;
+  }
+}
