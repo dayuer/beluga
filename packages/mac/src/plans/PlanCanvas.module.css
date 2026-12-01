@@ -60,6 +60,9 @@
     top 220ms var(--ease-out),
     height 320ms var(--ease-out);
 }
+.taskCompact.taskInGroup {
+  height: 100%;
+}
 .taskCompact .compactName {
   flex: 1;
   min-width: 0;
@@ -687,4 +690,72 @@
   text-overflow: ellipsis;
   font-weight: 500;
   color: var(--text-3);
+}
+
+/* ---------- A group of tasks: the tasks that go together, one node ---------- */
+
+.group {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-sunken) 85%, var(--bg));
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  transition: box-shadow 220ms var(--ease-out);
+}
+.groupLive {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--claude) 55%, transparent);
+}
+.groupDone {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 35%, var(--hairline-strong));
+}
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  cursor: var(--press-cursor);
+}
+.groupHead:hover {
+  background: var(--bg-hover);
+}
+.groupMark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  color: var(--ok);
+}
+.groupKey {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.groupName {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.groupCount {
+  flex: none;
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
 }
