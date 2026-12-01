@@ -1,18 +1,16 @@
 # Antigravity
 
-**Not offered.** Antigravity isn't one of Your agents or of the ACP agents: it isn't in the agent pickers, Settings › Agent, onboarding, the Usage cards or Beluga's ACP list, and the ACP Registry won't install it. Antigravity on a personal Google account is for a person at it: Google's terms and its staff's answers on its forum ask that an outer harness not drive it, and plans, Sentinels, board Start and other agents' requests are exactly that. Beluga offers agents it can run the way it runs every agent.
-
-Its runtime stays in the code (`src/agent/runtime/antigravity/`, on the ACP core, tested by `tests/antigravity-flow.test.ts`), so it can come back by listing it again: the `antigravity` entry in `BUILTIN_ACP_AGENTS` (`src/agent/runtime/acp/catalog.ts`) and `KNOWN_RUNTIMES` (`src/shared/agent-runtimes.ts`), and its runtime in `acpRuntimeOf` (`src/agent/runtime/registry.ts`). A Mac that had added it keeps the line in `acp-agents.json`, unused; a conversation that ran on it says its agent doesn't run on this Mac, and another agent can take it over.
-
-The rest of this page is how it worked while it was offered.
-
-Beluga could run [Antigravity](https://antigravity.google) as your agent, beside Claude, Codex, OpenCode, Copilot and local models. It ran the Antigravity CLI (`agy`) you have installed, signed in with your own Google account, on the models your Antigravity plan has: Gemini, and the Claude and GPT-OSS models Antigravity offers.
+Beluga can run [Antigravity](https://antigravity.google) as your agent, beside Claude, Codex, OpenCode, Copilot and local models. It's one of your [ACP agents](acp.md): you add it, and only then is it in the agent pickers. It runs the Antigravity CLI (`agy`) you have installed, signed in with your own Google account, on the models your Antigravity plan has: Gemini, and the Claude and GPT-OSS models Antigravity offers.
 
 ## Set it up
 
 1. Install the Antigravity CLI: `curl -fsSL https://antigravity.google/cli/install.sh | bash` (it puts `agy` in `~/.local/bin`). Version 1.5 or newer: an older `agy` has no ACP server (`agy update`).
 2. Sign in once in Terminal: run `agy`, and it opens Google's sign-in in your browser.
-3. Add it in **Settings › Agent › ACP agents**, then pick it as your agent or for one conversation.
+3. Open **Settings › Agent › ACP agents** and press **Add** beside Antigravity (Add shows once `agy` is on this Mac; before that, the row has its install command to copy). It shows **Ready** once Beluga finds it signed in. **Sign In** beside it starts `agy` in Terminal for you, and **Check Again** (behind •••) looks again.
+
+Make it yours in **Your agent** at the top of Settings › Agent, or pick it for one conversation in the agent picker above the message box. **Remove** (behind •••) takes it out of the pickers again.
+
+A Mac that ran Antigravity before it became an ACP agent (it was your agent, a project's, or a conversation's) has it added already, once.
 
 `BELUGA_AGY_PATH` points Beluga at another `agy`.
 
@@ -60,7 +58,10 @@ A model Google retires leaves the list on its own: Beluga asks Antigravity each 
 - **Gemini looks around a lot.** On Gemini 3.8 Flash, Antigravity often reads and searches well past what you asked (other folders, your home folder) before it answers. Its commands still come to you, but a Claude model on your plan keeps closer to the request.
 - **Your plan's quota.** On your Google account, every message uses some of your Antigravity quota, and so do the small asks Beluga makes for you (naming a worktree, drafting a task). When it runs out, the card says so. On Antigravity (API key), every token is billed to the key.
 - **Your project's rules, not Antigravity's global ones.** In Beluga, Antigravity follows your project's `AGENTS.md`, `GEMINI.md` and `.agents/` rules and Beluga's instructions, not your global rules (`~/.gemini/GEMINI.md`, `~/.gemini/AGENTS.md`, `~/.gemini/config/rules/` and the like). agy has no switch for that, so Beluga starts it on a Gemini folder of its own, `~/.beluga/agy-gemini` (`--gemini-dir`): everything of `~/.gemini` linked in (your sign-in, conversations, settings, skills, plugins, MCP servers) except those rules. A file agy saves there goes back to `~/.gemini` on its next start. Antigravity in your terminal still reads them. On Windows, and with no global rules, it reads `~/.gemini` as it is. A project with only a `CLAUDE.md` gives it nothing to read: Antigravity doesn't read that file.
-- **Your MCP servers**: the ones in your Antigravity config run in its conversations, as they do in Antigravity. Settings › MCP lists Claude Code's and Codex's.
+- **Your MCP servers**: the ones in your Antigravity config run in its conversations, as they do in Antigravity. In your own runs, your Claude Code's go too, so it has the servers your Claude has: all but one named like one of its own (its config's wins) and one over HTTP that signs in through Claude Code (claude_design: agy can't sign in to it). Settings › MCP lists Claude Code's and Codex's.
+- **Its first turn waits for its MCP servers.** agy connects them after the conversation opens, and a turn that starts before has none of them for the whole turn. Beluga waits until each has connected (agy writes its tools into `mcp/<server>/` in its data folder), up to 20 seconds; one that hasn't by then (a broken command, one waiting for a sign-in) isn't waited for again until Beluga restarts.
+- **MCP calls are judged as the tool they call.** Its `call_mcp_tool` names a server and a tool: Beluga judges and shows it as that tool (`mcp__<server>__<tool>`, or Beluga's own by its name), the way your Claude's MCP calls are.
+- **Comparing a screen with its design.** It's told to take the design page's screenshot in a browser (chrome-devtools-mcp, or a headless browser from a command), the app's with the simulator's own tool, and look at both PNGs before it says they match; and that a server a request names but it doesn't have (claude_design) isn't one to guess at.
 - **Deleting a chat** deletes Antigravity's own record of it too (its conversation file and notes in `~/.gemini/antigravity-cli`).
 
 ## Checking it
