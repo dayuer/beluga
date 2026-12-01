@@ -344,7 +344,7 @@ export async function buildCore(input: Config, hooks: CoreHooks, opts: { readonl
   let closing = false;
   let saveAsked = false;
   const workspaces = demo ? await createDemoWorkspaces() : new WorkspaceManager();
-  // Antigravity is one of your ACP agents: a Mac that ran it before keeps it, added once (acp/agents.ts).
+  // Antigravity is one of your ACP agents now: a Mac that ran it before keeps it, added once (acp/agents.ts).
   if (!demo) acpAgents.migrate(() => usedRuntime(saved, workspaces, 'antigravity'));
   // The demo reads Claude Code's conversations only from a pretend ~/.claude (BELUGA_CLAUDE_HOME, the e2e's), never yours.
   const readsClaude = !demo || Boolean(belugaEnv('CLAUDE_HOME'));

@@ -56,7 +56,7 @@ Synon Studio（客户邀请与模板、联邦制自动接单、我的共享）�
 | 分支 / tag | 合进 | 上游 |
 |---|---|---|
 | `feat/agy-own-agent` | `topic/plans`：Antigravity 不再在 ACP 列表和「你的智能体」里，API key 版删除，运行时代码保留 | 未提 |
-| `fix/agy-back-in-acp` | `topic/fixes`（dayuer/beluga#125）→ `topic/plans`：2026-12-01 Antigravity 回到 ACP 列表（在 fork 里撤回上游 #657），并带上 `feat/agy-mcp`（dayuer/beluga#114）的首轮 MCP；`topic/plans` 撤回了 `feat/agy-own-agent` 的“不再提供”和“固定智能体”部分，API key 版仍然删除 | 不提（上游已决定不提供） |
+| `fix/agy-back-in-acp` | `topic/fixes`（dayuer/beluga#125）→ `topic/plans`：2026-12-01 Antigravity 回到 ACP 列表（在 fork 里撤回上游 #657），并带上 `feat/agy-mcp`（dayuer/beluga#114）的首轮 MCP。**其中"回到 ACP 列表"已被上游 #685（2026-12-01）取代，以上游为准，fork 不再留这部分**；MCP 仍是 fork 的 | 不提（回到 ACP 列表上游已做） |
 | `topic/chinese` | `topic/fixes` → `topic/plans`（中文和回复语言，`src/shared/reply-language.ts`） | 未提，已是上游写法 |
 | `topic/native` | `topic/fixes`（`-s ours`：和上游已没有差别） | beluga-labs/beluga#584 已合并 |
 | `fix/plan-carried-task-state` / `fix/plan-carried-task` | `topic/fixes`（dayuer/beluga#115）→ `topic/plans` | beluga-labs/beluga#628 已合并（上游写法的分支是 `fix/plan-carried-task`，截图在 `pr-assets/plan-carried-task`） |
