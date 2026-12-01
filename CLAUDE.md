@@ -139,8 +139,15 @@ This section is the fork's own; keep it last so upstream syncs merge cleanly.
   `archive/<branch>` at its tip; the merge commit says `Absorbed-Branch:` and `Upstream:`
   (`docs/fork.md`, "收编的分支与归档 tag"). To take one back to upstream:
   `git switch -c <branch> archive/<branch>`.
-- **Syncing upstream**: merge `upstream/main` into `topic/fixes`, then into `topic/plans`
-  (`node scripts/sync-upstream.mjs` there).
+- **`topic/fixes` and `topic/plans` hold only their differences from `main`, never a merge of
+  it** (2026-12-01): `topic/fixes` is `upstream/main` plus its differences, `topic/plans` is
+  `topic/fixes` plus the fork's own, and no commit of either merges `main`.
+- **Syncing upstream**: fetch it, then in a scratch worktree merge `upstream/main` into a copy of the
+  branch, settle the conflicts (what upstream has taken is upstream's, the fork's copy goes) and
+  test. Then make the branch again: its tree committed on top of `upstream/main`
+  (`git commit-tree <tree> -p upstream/main`; `topic/plans` on the new `topic/fixes`), after an
+  annotated tag `archive/<branch>-<date>` at the old tip. That rewrites pushed history: it is
+  force-pushed (`--force-with-lease`) only on the owner's word.
 - **Builds come from `topic/plans` only** (it has `topic/fixes`): a clean worktree,
   `npm run app:build`. `build-number.json` holds the last number used; the build takes the next
   and the new number is committed to `topic/plans`. One build number per distinct code.

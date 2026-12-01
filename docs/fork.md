@@ -23,7 +23,8 @@ Synon Studio（客户邀请与模板、联邦制自动接单、我的共享）�
 - **上游合并之后**（比如 beluga-labs/beluga#584）：同步上游进准备分支，它们回到和 `upstream/main` 一致；再把 `upstream/main` 合进 `topic/plans`，fork 自己那份重复的写法拿掉，以上游的为准。
 - **新改动**从它所属的分支开 worktree 和 PR，合进去之后，准备分支再合进 `topic/plans`（merge，不 rebase，分支都已推送）。
 - **目录只在仓库里面**（2026-11-19 起）：Beluga 的所有文件都在 `~/sproot/beluga` 之下。不管为了什么开 worktree，都在主检出里用 `git worktree add .worktrees/<名字> <分支>`，不在旁边开 `../beluga-<名字>`，也不开在临时目录。`/.worktrees/` 写在 `.git/info/exclude` 里忽略（不写 `.gitignore`，`main` 是上游的）；新克隆的仓库要自己补上这一行。临时文件、笔记、构建产物同样放在仓库内已忽略的路径，不放在仓库旁边。用完的 worktree 合并后用 `git worktree remove` 删掉。
-- **同步上游**：把 `upstream/main` 合进 `topic/fixes`，再合进 `topic/plans`。下面「同步上游」一节的脚本（`scripts/sync-upstream.mjs`，现在在 `topic/plans` 上）照旧用在 `topic/plans`。
+- **两个分支只留和 `main` 的差异，不把 `main` 合进去**（2026-12-01 起）：`topic/fixes` = `upstream/main` + 它的差异，`topic/plans` = `topic/fixes` + fork 自己的，两个分支的任何提交都不是对 `main` 的合并。同步上游时，先在临时 worktree 里把 `upstream/main` 合进分支的一份拷贝、解决冲突、测试，再把得到的文件树提交到 `upstream/main` 之上（`git commit-tree <tree> -p upstream/main`，`topic/plans` 接在新的 `topic/fixes` 上），旧的分支顶端先打 `archive/<分支>-<日期>` tag。这会改写已推送的历史，只在主人说了之后才 `--force-with-lease` 推送。
+- **同步上游（脚本）**：下面「同步上游」一节的脚本（`scripts/sync-upstream.mjs`，现在在 `topic/plans` 上）照旧用在 `topic/plans`。
 - **构建**只从 `topic/plans` 出（它已经合入 `topic/fixes`）：在干净的 worktree 里 `npm run app:build`。`packages/mac/build-number.json` 记的是上一次用过的号，构建脚本自动加 1；编完把新的号提交到 `topic/plans`。同一份代码只出一个构建号。
 - 拆分前的历史在 `archive/main-2026-11-17` 和 `archive/native-upstream-3.6-2026-11-17`：每个分支现在是一个快照提交，逐条的来历去那里找（`git log archive/main-2026-11-17 -- <文件>`）。
 
