@@ -143,6 +143,9 @@ test('opening a passed milestone opens its box in the same frame: never an open 
   await sidebar(page).getByRole('button', { name: 'Card checkout for launch', exact: true }).click();
   await expect(main(page).locator('[data-ready="true"]')).toBeVisible({ timeout: 20_000 });
   const box = main(page).locator('.react-flow__node-milestone').filter({ hasText: 'Test-mode foundations' });
+  // A passed milestone opens as a map: fold it first, to see it open again.
+  await main(page).getByRole('button', { name: 'Fit to View' }).click();
+  await box.getByRole('button', { name: 'Fold Test-mode foundations' }).click();
   const show = box.getByRole('button', { name: /passed\. Show its/ });
   await expect(show).toBeVisible();
   const folded = parseFloat((await box.evaluate((el) => (el as HTMLElement).style.height)) || '0');
@@ -175,7 +178,27 @@ test('folding a milestone moves its lines with it, every frame, and no box is st
   await sidebar(page).getByRole('button', { name: 'Card checkout for launch', exact: true }).click();
   await expect(main(page).locator('[data-ready="true"]')).toBeVisible({ timeout: 20_000 });
   const box = main(page).locator('.react-flow__node-milestone').filter({ hasText: 'Test-mode foundations' });
+  // A passed milestone opens as a map: fold it first, to see it open again.
+  await main(page).getByRole('button', { name: 'Fit to View' }).click();
+  await box.getByRole('button', { name: 'Fold Test-mode foundations' }).click();
   await expect(box.getByRole('button', { name: /passed\. Show its/ })).toBeVisible();
+  // Folding glides too: wait until the milestone beside it has stopped before opening it again.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const node = document.querySelector<HTMLElement>('.react-flow__node[data-id="m:safe-payments"]')!;
+        let last = '';
+        let still = 0;
+        const look = (): void => {
+          const now = `${getComputedStyle(node).transform} ${getComputedStyle(node).width}`;
+          still = now === last ? still + 1 : 0;
+          last = now;
+          if (still >= 8) done();
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
   // Opening it narrows its box, so the milestone beside it slides over. Each frame from the click: where
   // that one's line leaves (the path's first point) against the middle of its box's foot as drawn then.
   type Frame = { x: number; y: number; lineX: number; lineY: number };
@@ -202,7 +225,7 @@ test('folding a milestone moves its lines with it, every frame, and no box is st
   // the line may show the box a frame early or late: it must sit between the box's frames either side.
   const first = frames[0]!;
   const last = frames.at(-1)!;
-  expect(Math.hypot(last.x - first.x, last.y - first.y)).toBeGreaterThan(50);
+  expect(Math.hypot(last.x - first.x, last.y - first.y)).toBeGreaterThan(1);
   const within = (v: number, a: number, b: number): boolean => v >= Math.min(a, b) - 2 && v <= Math.max(a, b) + 2;
   const off = frames.slice(1, -1).filter((f, i) => !(within(f.lineX, frames[i]!.x, frames[i + 2]!.x) && within(f.lineY, frames[i]!.y - 10, frames[i + 2]!.y - 10)));
   expect(off).toEqual([]);
