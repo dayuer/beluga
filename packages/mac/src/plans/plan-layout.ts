@@ -73,6 +73,11 @@ export const TASK_CARD: Size = { width: 252, height: 100 };
 export const TASK_CARD_MAX = 360;
 /** A finished task: one slim row, its tick, key and title (.taskCompact in PlanCanvas.module.css). */
 export const TASK_COMPACT: Size = { width: 252, height: 40 };
+/** A parent task's sub-tasks under its card (GroupBody in PlanCanvas.tsx): a summary row, then one row each when open. */
+export const GROUP = { gap: 6, pad: 8, head: 24, row: 24, rowGap: 6 } as const;
+export const groupBodyHeight = (count: number, open: boolean): number => GROUP.pad * 2 + GROUP.head + (open ? count * (GROUP.row + GROUP.rowGap) : 0);
+/** A parent card with its group under it: its card's width, and the height of both. */
+export const groupSize = (width: number, count: number, open: boolean): Size => ({ width, height: TASK_CARD.height + GROUP.gap + groupBodyHeight(count, open) });
 /** The task states drawn as a slim row: their work is behind them. */
 export const COMPACT_STATES: ReadonlySet<string> = new Set(['done', 'planned', 'canceled']);
 

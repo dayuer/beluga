@@ -2367,3 +2367,70 @@ textarea.goalBox {
     max-width: 100%;
   }
 }
+
+/* A parent task's sub-tasks under its card (GroupBody in PlanCanvas.tsx): a row to open or shut, then a row each. */
+.taskGroup {
+  position: relative;
+  width: 100%;
+}
+.taskGroupBody {
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 1px var(--hairline-strong);
+}
+.taskGroupToggle {
+  height: 24px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: var(--press-cursor);
+  text-align: left;
+}
+.groupRow {
+  height: 24px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 11.5px;
+  color: var(--text-primary);
+  cursor: var(--press-cursor);
+  text-align: left;
+}
+.groupRow:hover {
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+.groupRowTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.groupRowStep {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-accent);
+}
