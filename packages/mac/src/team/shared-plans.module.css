@@ -159,7 +159,7 @@
   background: none;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .task:hover {
   background: var(--bg-hover);

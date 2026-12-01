@@ -365,7 +365,7 @@
   cursor: default;
 }
 button.teamMark {
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 button.teamMark:hover {
   background: color-mix(in srgb, currentColor 24%, var(--bg));

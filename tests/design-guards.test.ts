@@ -72,6 +72,7 @@ describe('docs/design.md, checked', () => {
       'styles/base.css': 3,
       'tasks/NewTaskSheet.module.css': 6,
       'tasks/tasks.module.css': 11,
+      'views/usage/flat-pass.module.css': 2,
     });
   });
 
@@ -103,6 +104,7 @@ describe('docs/design.md, checked', () => {
       'onboarding/Wormhole.tsx',
       'sentinel/tint.ts',
       'showcase/TablesTour.tsx',
+      'tasks/TrackerLogo.tsx',
       'views/history/graph.ts',
       'views/history/history-model.ts',
       'views/usage/YourCard.tsx',
