@@ -48,7 +48,7 @@ test('the strip and the task page show deferred and not-done criteria with their
 test('the plan’s task details show the same states', async ({ page }) => {
   await openPlan(page);
   await expect(main(page).locator('[data-ready="true"]')).toBeVisible({ timeout: 20_000 });
-  await main(page).locator('.react-flow__node').filter({ hasText: 'Add auth to the payment routes' }).click();
+  await main(page).locator('[data-task]').filter({ hasText: 'Add auth to the payment routes' }).click();
   const done = page.getByRole('complementary', { name: 'Details' }).getByRole('region', { name: 'Done when' });
   await expect(done.locator('li[data-state="done"]')).toHaveCount(2);
   await expect(done.locator('li[data-state="deferred"]')).toContainText('Deferred · the expired one comes with that fix');
