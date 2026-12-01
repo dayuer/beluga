@@ -56,6 +56,7 @@ Synon Studio（客户邀请与模板、联邦制自动接单、我的共享）�
 | 分支 / tag | 合进 | 上游 |
 |---|---|---|
 | `feat/agy-own-agent` | `topic/plans`：Antigravity 不再在 ACP 列表和「你的智能体」里，API key 版删除，运行时代码保留 | 未提 |
+| `fix/agy-back-in-acp` | `topic/fixes`（dayuer/beluga#125）→ `topic/plans`：2026-12-01 Antigravity 回到 ACP 列表（在 fork 里撤回上游 #657），并带上 `feat/agy-mcp`（dayuer/beluga#114）的首轮 MCP；`topic/plans` 撤回了 `feat/agy-own-agent` 的“不再提供”和“固定智能体”部分，API key 版仍然删除 | 不提（上游已决定不提供） |
 | `topic/chinese` | `topic/fixes` → `topic/plans`（中文和回复语言，`src/shared/reply-language.ts`） | 未提，已是上游写法 |
 | `topic/native` | `topic/fixes`（`-s ours`：和上游已没有差别） | beluga-labs/beluga#584 已合并 |
 | `fix/plan-carried-task-state` / `fix/plan-carried-task` | `topic/fixes`（dayuer/beluga#115）→ `topic/plans` | beluga-labs/beluga#628 已合并（上游写法的分支是 `fix/plan-carried-task`，截图在 `pr-assets/plan-carried-task`） |
@@ -219,7 +220,7 @@ fork 原来在 `src/companion/protocol.ts` 里接在上游后面编自己的 min
 
 ### ACP 智能体（已由上游合并：beluga-labs/beluga#626，2026-11-24）
 
-ACP 核心、内置清单、Registry、你的 ACP 智能体、它们的用量和"按项目规则运行 Antigravity"，由上游 #626 收下（之前的 #612 收下了核心本身），fork 不再有自己的副本，这几处以上游为准。fork 只在上游文件上留几处自己的东西：`packages/mac/src/dialogs/AcpAgentsSettings.tsx` 用设计准则那批的共用 `errorWords`（见下一节），`src/agent/runtime/acp/` 里等后台命令结束（`backgroundCommands`、`waitForBackground`，在 `topic/fixes` 上，还没提上游），以及 agy 的 MCP（`feat/agy-mcp`）。
+ACP 核心、内置清单、Registry、你的 ACP 智能体、它们的用量和"按项目规则运行 Antigravity"，由上游 #626 收下（之前的 #612 收下了核心本身），fork 不再有自己的副本，这几处以上游为准。fork 只在上游文件上留几处自己的东西：`packages/mac/src/dialogs/AcpAgentsSettings.tsx` 用设计准则那批的共用 `errorWords`（见下一节），`src/agent/runtime/acp/` 里等后台命令结束（`backgroundCommands`、`waitForBackground`，在 `topic/fixes` 上，还没提上游），以及 agy 的 MCP（`feat/agy-mcp`，已在 `topic/fixes`）。另外 fork 撤回了上游 #657：Antigravity 仍在 ACP 列表里。
 
 ### 设计准则与主题补齐（`feat/design-system`，按上游写法，2026-11-24）
 

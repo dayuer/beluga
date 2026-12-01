@@ -1,14 +1,16 @@
 # Antigravity
 
-**Not offered in this fork.** Antigravity is neither one of Your agents nor an ACP agent here: it isn't in the agent pickers, Settings › Agent, onboarding or the ACP list, and the ACP Registry won't install it. Its runtime stays in the code (`src/agent/runtime/antigravity/`, tested by `tests/antigravity-flow.test.ts`) so the fork can offer it again by putting it back in `RUNTIMES` (`src/agent/runtime/registry.ts`) and `KNOWN_RUNTIMES` (`src/shared/agent-runtimes.ts`). A conversation that ran on it says its agent doesn't run on this Mac; pick another one for it. The rest of this page is how it worked when it was offered.
-
-Beluga could run [Antigravity](https://antigravity.google) as your agent, beside Claude, Codex, OpenCode, Copilot and local models. It ran the Antigravity CLI (`agy`) you have installed, signed in with your own Google account, on the models your Antigravity plan has: Gemini, and the Claude and GPT-OSS models Antigravity offers.
+Beluga can run [Antigravity](https://antigravity.google) as your agent, beside Claude, Codex, OpenCode, Copilot and local models. It's one of your [ACP agents](acp.md): you add it, and only then is it in the agent pickers. It runs the Antigravity CLI (`agy`) you have installed, signed in with your own Google account, on the models your Antigravity plan has: Gemini, and the Claude and GPT-OSS models Antigravity offers.
 
 ## Set it up
 
 1. Install the Antigravity CLI: `curl -fsSL https://antigravity.google/cli/install.sh | bash` (it puts `agy` in `~/.local/bin`). Version 1.5 or newer: an older `agy` has no ACP server (`agy update`).
 2. Sign in once in Terminal: run `agy`, and it opens Google's sign-in in your browser.
-3. Pick it as your agent, or for one conversation in the agent picker.
+3. Open **Settings › Agent › ACP agents** and press **Add** beside Antigravity (Add shows once `agy` is on this Mac; before that, the row has its install command to copy). It shows **Ready** once Beluga finds it signed in. **Sign In** beside it starts `agy` in Terminal for you, and **Check Again** (behind •••) looks again.
+
+Make it yours in **Your agent** at the top of Settings › Agent, or pick it for one conversation in the agent picker above the message box. **Remove** (behind •••) takes it out of the pickers again.
+
+A Mac that ran Antigravity before it became an ACP agent (it was your agent, a project's, or a conversation's) has it added already, once.
 
 `BELUGA_AGY_PATH` points Beluga at another `agy`.
 
@@ -61,6 +63,6 @@ A model Google retires leaves the list on its own: Beluga asks Antigravity each 
 
 ## Checking it
 
-Antigravity runs on Beluga's ACP core ([ACP agents](acp.md)), as a runtime of its own rather than an entry in the ACP list: what it does past ACP is its extension (`src/agent/runtime/antigravity/extension.ts`).
+Antigravity runs on Beluga's ACP core ([ACP agents](acp.md)): what it does past ACP is its extension (`src/agent/runtime/antigravity/extension.ts`).
 
 `npx vitest run tests/antigravity-flow.test.ts` runs it against a scripted `agy acp` in the shapes the Antigravity CLI 1.5.8 sends. `npx tsx scripts/live-antigravity.ts` runs the same checks against your real `agy` (about 15 messages of your quota).

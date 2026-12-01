@@ -14,7 +14,7 @@ import { type AcpAgentEntry, RUNTIME_ID, acpRuntimeId, entryProblem } from './en
  */
 
 /** Ids the fixed runtimes own: no ACP agent may take one. */
-const RESERVED = new Set(['claude', 'codex', 'opencode', 'copilot', 'antigravity', 'local', 'fake']);
+const RESERVED = new Set(['claude', 'codex', 'opencode', 'copilot', 'local', 'fake']);
 
 const Whole = z.object({
   id: z.string().regex(RUNTIME_ID),
