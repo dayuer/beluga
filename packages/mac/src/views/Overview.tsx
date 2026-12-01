@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon.js';
 import { ProjectIcon } from '../components/ProjectIcon.js';
 import { SpecContext } from '../components/SpecMenu.js';
 import { Button, Empty, EmptyActions } from '../components/ui.js';
+import { OverviewHeader } from '../fork/native/OverviewHeader.js';
 import { useActions } from '../lib/actions.js';
 import { toast, useApp, useBeluga } from '../lib/beluga.js';
 import { useProjectsState } from '../lib/projects-state.js';
@@ -231,6 +232,7 @@ export function OverviewView() {
         onProject={(id) => setPrefs({ project: id })}
       />
       {!searching && !project && (prefs.filter === 'all' || prefs.filter === 'active') ? <EarningsCard /> : null}
+      {groups.length ? <OverviewHeader sort={prefs.sort} onSort={(sort) => setPrefs({ sort })} /> : null}
       <div ref={listRef} onKeyDown={onListKey}>
         {prefs.filter === 'needs' && there.length ? <RemoteList title="Needs you on your computers" rows={there} /> : null}
         {groups.length || (prefs.filter === 'needs' && there.length) ? (
