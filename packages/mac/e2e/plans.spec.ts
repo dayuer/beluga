@@ -26,8 +26,8 @@ test('the demo’s plan: milestones as a living graph, a task’s details, the o
   await expect(main(page).locator('[data-ready="true"]')).toBeVisible({ timeout: 20_000 });
   // The first milestone passed; the second runs; a task waits on another.
   await expect(main(page).locator('.react-flow__node').filter({ hasText: 'Test-mode foundations' })).toContainText('Passed');
-  const receipts = main(page).locator('.react-flow__node').filter({ hasText: 'Receipt emails sent once' });
-  await expect(receipts).toContainText('Waiting');
+  const receipts = main(page).locator('[data-task]').filter({ hasText: 'Receipt emails sent once' });
+  await expect(receipts).toHaveAttribute('data-state', 'blocked');
   // Each milestone ends in its criteria, and a line runs from them to the milestones that wait on it (KLD-63).
   const criteria = main(page).locator('[data-criteria]');
   await expect(criteria).toHaveCount(3);
@@ -40,7 +40,7 @@ test('the demo’s plan: milestones as a living graph, a task’s details, the o
   await expect(main(page).locator('[data-criteria] li svg, [data-criteria] li [aria-label="Met"]')).toHaveCount(0);
   // Every card's title shows whole lines (two at most, then an ellipsis), clear of its state line, and all of it in its tooltip.
   const titles = await main(page)
-    .locator('.react-flow__node-task [class*="taskTitle"]')
+    .locator('[data-task] [class*="taskTitle"]')
     .evaluateAll((els) =>
       els.map((el) => {
         const line = parseFloat(getComputedStyle(el).lineHeight);
@@ -49,7 +49,8 @@ test('the demo’s plan: milestones as a living graph, a task’s details, the o
         return { full: el.getAttribute('title') === el.textContent, lines: el.clientHeight / line, clear: el.getBoundingClientRect().bottom <= foot.top + 0.5 * zoom };
       }),
     );
-  expect(titles.length).toBeGreaterThan(5);
+  // Only a task at work is a full card; the others are slim rows.
+  expect(titles.length).toBeGreaterThan(0);
   for (const t of titles) {
     expect(t.full).toBe(true);
     expect([1, 2]).toContain(Math.round(t.lines));
@@ -159,7 +160,7 @@ test('opening a passed milestone opens its box in the same frame: never an open 
   expect(seen.some((f) => f.open)).toBe(true);
   expect(seen.filter((f) => f.open && f.height < folded + 100)).toEqual([]);
   // Settled: its task and its gate show whole.
-  await expect(main(page).locator('.react-flow__node-task').filter({ hasText: 'Stripe test-mode fixtures' })).toBeVisible();
+  await expect(main(page).locator('[data-task]').filter({ hasText: 'Stripe test-mode fixtures' })).toBeVisible();
   const shot = info.outputPath('unfolded.png');
   await main(page).locator('.react-flow').screenshot({ path: shot });
   await info.attach('unfolded', { path: shot, contentType: 'image/png' });
@@ -202,7 +203,7 @@ test('folding a milestone moves its lines with it, every frame, and no box is st
   const off = frames.slice(1, -1).filter((f, i) => !(within(f.lineX, frames[i]!.x, frames[i + 2]!.x) && within(f.lineY, frames[i]!.y - 10, frames[i + 2]!.y - 10)));
   expect(off).toEqual([]);
   // Settled: each open box only as tall as its tasks and gate (its gate right under its last card).
-  await expect(main(page).locator('.react-flow__node-task').filter({ hasText: 'Stripe test-mode fixtures' })).toBeVisible();
+  await expect(main(page).locator('[data-task]').filter({ hasText: 'Stripe test-mode fixtures' })).toBeVisible();
   await page.waitForTimeout(700);
   const room = await main(page)
     .locator('.react-flow__node-milestone')
@@ -212,7 +213,7 @@ test('folding a milestone moves its lines with it, every frame, and no box is st
         const gate = document.querySelector<HTMLElement>(`.react-flow__node[data-id="gate:${id.replace(/^m:/, '')}"]`);
         if (!gate || gate.getAttribute('aria-hidden') === 'true') return [];
         const top = gate.getBoundingClientRect().top;
-        const cards = [...document.querySelectorAll<HTMLElement>('.react-flow__node-task')].filter((n) => {
+        const cards = [...document.querySelectorAll<HTMLElement>('.react-flow__node-map')].filter((n) => {
           const r = n.getBoundingClientRect();
           const b = el.getBoundingClientRect();
           return r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= top;
@@ -300,12 +301,12 @@ test('a task’s panel keeps its head and Close in reach while its brief scrolls
       return Object.values(gaps).every((gap) => gap >= -1) && gaps.top <= 49 && ((gaps.left <= 49 && gaps.right <= 49) || gaps.bottom <= 49);
     })
     .toBe(true);
-  await main(page).locator('.react-flow__node').filter({ hasText: 'Refund endpoint' }).click();
+  await main(page).locator('[data-task]').filter({ hasText: 'Refund endpoint' }).click();
   await expect(edge('t:retries', 't:refund-api')).toHaveCount(0);
-  await expect(main(page).locator('.react-flow__node').filter({ hasText: 'Idempotent webhook retries' }).locator('[data-linked="true"]')).toHaveCount(1);
+  await expect(main(page).locator('[data-task]').filter({ hasText: 'Idempotent webhook retries' }).locator('[data-linked="true"]')).toHaveCount(1);
   // The panel covers part of the plan: closed before picking another card.
   await page.keyboard.press('Escape');
-  await main(page).locator('.react-flow__node').filter({ hasText: 'Receipt emails sent once' }).click();
+  await main(page).locator('[data-task]').filter({ hasText: 'Receipt emails sent once' }).click();
   const details = page.getByRole('complementary', { name: 'Details' });
   await expect(details).toContainText('Waits on');
   const body = details.locator('header + div');
@@ -328,7 +329,7 @@ test('a task’s panel keeps its head and Close in reach while its brief scrolls
   await close.click();
   await expect(details).toHaveCount(0);
   // Esc closes it too.
-  await main(page).locator('.react-flow__node').filter({ hasText: 'Receipt emails sent once' }).click();
+  await main(page).locator('[data-task]').filter({ hasText: 'Receipt emails sent once' }).click();
   await expect(details).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(details).toHaveCount(0);
@@ -414,7 +415,7 @@ test('the plan stays sharp zoomed in, and its name never clips (KLD-25)', async 
       )
       .toEqual({ willChange: 'auto', nudged: false, whole: true });
     const cut = await main(page)
-      .locator('.react-flow__node-task [class*="taskTitle"]')
+      .locator('[data-task] [class*="taskTitle"]')
       .evaluateAll((els) =>
         els.flatMap((el) => {
           const box = el.getBoundingClientRect();
@@ -483,12 +484,12 @@ test('a new plan: Claude drafts it in its own conversation, nothing is on the bo
   // Written, the canvas lays it out: never left on "Laying out…" (KLD-36).
   await expect(main(page).locator('[data-ready]')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
   await expect(main(page).getByText('Laying out…')).toHaveCount(0);
-  await expect(main(page).locator('.react-flow__node').filter({ hasText: 'Data model and migration' })).toBeVisible({ timeout: 20_000 });
+  await expect(main(page).locator('[data-task]').filter({ hasText: 'Data model and migration' })).toBeVisible({ timeout: 20_000 });
   // Talk it through: Claude changes the draft.
   const chat = page.getByRole('complementary', { name: 'Conversation' });
   await chat.getByRole('textbox', { name: 'Message your agent about the plan' }).fill('rate limits on the export endpoint');
   await chat.getByRole('textbox', { name: 'Message your agent about the plan' }).press('Enter');
-  await expect(main(page).locator('.react-flow__node').filter({ hasText: /Rate limits on the export endpoint/i })).toBeVisible({ timeout: 20_000 });
+  await expect(main(page).locator('[data-task]').filter({ hasText: /Rate limits on the export endpoint/i })).toBeVisible({ timeout: 20_000 });
   // Not on the board yet.
   await openWork(page, 'Tasks');
   await page.getByRole('tablist', { name: 'Show' }).getByRole('tab', { name: /^All/ }).click();

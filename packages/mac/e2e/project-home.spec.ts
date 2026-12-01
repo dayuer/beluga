@@ -145,7 +145,7 @@ test('New Plan from the home: with no goal the sheet opens in this project; with
   await goal.press('Enter');
   await expect(page.getByRole('button', { name: 'Approve Plan' }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('a draft, not on the board yet')).toBeVisible();
-  await expect(home(page).locator('.react-flow__node').filter({ hasText: 'Data model and migration' })).toBeVisible({ timeout: 20_000 });
+  await expect(home(page).locator('[data-task]').filter({ hasText: 'Data model and migration' })).toBeVisible({ timeout: 20_000 });
   // Back home, it's in the project's plans.
   await openHome(page);
   await expect(page.getByRole('region', { name: 'Plans' }).getByRole('button', { name: /^Export orders accountants/ })).toBeVisible();

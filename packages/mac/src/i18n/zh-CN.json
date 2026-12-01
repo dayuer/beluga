@@ -13265,5 +13265,11 @@
  "· {0} folder{1} in {2} project{3}": "· {2} 个项目中的 {0} 个文件夹",
  "· {0} message{1}": "· {0} 条消息",
  "≈ {0} page{1} of text": "≈ {0} 页文字",
- "≈ {0} workdays · {1} run{2}": "≈ {0} 个工作日 · {1} 次运行"
+ "≈ {0} workdays · {1} run{2}": "≈ {0} 个工作日 · {1} 次运行",
+ "First pass": "第一轮",
+ "Gate fixes": "过闸修复",
+ "Standalone": "独立",
+ "sub-tasks": "个子任务",
+ "step": "个步骤",
+ "In order": "依次"
 }

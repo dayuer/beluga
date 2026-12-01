@@ -2368,69 +2368,173 @@ textarea.goalBox {
   }
 }
 
-/* A parent task's sub-tasks under its card (GroupBody in PlanCanvas.tsx): a row to open or shut, then a row each. */
-.taskGroup {
-  position: relative;
-  width: 100%;
-}
-.taskGroupBody {
-  box-sizing: border-box;
-  margin-top: 6px;
-  padding: 8px;
+/* A milestone's tasks as a map (MapNode in PlanCanvas.tsx; sizes in map-model.ts): bands of columns, a row a task. */
+.map {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  overflow: hidden;
-  border-radius: 11px;
-  background: var(--bg-raised);
-  box-shadow: 0 0 0 1px var(--hairline-strong);
+  gap: 12px;
 }
-.taskGroupToggle {
-  height: 24px;
+.mapBand {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+.mapBand[data-live='true'] {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--hairline-strong));
+}
+.mapBandHead {
+  box-sizing: border-box;
   flex: none;
   display: flex;
   align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.mapBand[data-live='true'] .mapBandHead {
+  color: var(--accent);
+}
+.mapBandCount {
+  font-weight: 400;
+  color: var(--text-3);
+}
+.mapCols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+.mapCol {
+  flex: none;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  padding: 0 4px;
+}
+.mapColHead {
+  box-sizing: border-box;
+  height: 46px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 8px;
   border: 0;
-  background: none;
-  font-size: 11px;
-  color: var(--text-secondary);
-  cursor: var(--press-cursor);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--hairline-strong);
+  font: inherit;
+  color: inherit;
   text-align: left;
 }
-.groupRow {
-  height: 24px;
-  flex: none;
+.mapColHeadTask {
+  cursor: var(--press-cursor);
+}
+.mapColHeadTask:hover {
+  background: var(--bg-hover);
+}
+.mapColHead[data-selected='true'] {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.mapColTop {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+.mapColTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.mapColSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.mapRow {
+  position: relative;
+  flex: none;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+.mapRow:hover {
+  background: var(--bg-hover);
+}
+.mapRow[data-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+/* A task that waits on the one above: a line joins their icons. */
+.mapRow[data-chain='true']::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: -6px;
+  width: 1px;
+  height: 6px;
+  background: var(--hairline-strong);
+}
+.mapRowMain {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 0 4px;
   border: 0;
-  border-radius: 6px;
   background: none;
+  font: inherit;
   font-size: 11.5px;
-  color: var(--text-primary);
-  cursor: var(--press-cursor);
+  color: var(--text);
   text-align: left;
+  cursor: var(--press-cursor);
 }
-.groupRow:hover {
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+.mapRow[data-state='done'] .mapRowTitle,
+.mapRow[data-state='planned'] .mapRowTitle,
+.mapRow[data-state='canceled'] .mapRowTitle {
+  color: var(--text-3);
 }
-.groupRowTitle {
+.mapRowTitle {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.groupRowStep {
+.mapRowStart {
   flex: none;
-  max-width: 40%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  color: var(--text-accent);
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  margin-right: 2px;
+  border: 0;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  cursor: var(--press-cursor);
+}
+.mapCard {
+  width: 100%;
+}
+/* The task you picked waits on this one, or it on yours, in another milestone. */
+.mapRow[data-linked='true'],
+.mapColHead[data-linked='true'] {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent);
 }
