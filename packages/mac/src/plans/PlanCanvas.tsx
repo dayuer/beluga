@@ -36,6 +36,8 @@ import { t as tr } from '../i18n/index.js';
 const MARGIN = { top: 48, side: 24 };
 /** Opened, the plan is framed whole when it reads at this zoom; smaller, its current milestones are. */
 const READABLE = 0.55;
+/** The least the canvas zooms to (ReactFlow's minZoom). */
+const MIN_ZOOM = 0.2;
 
 /** A parent task's sub-tasks, drawn under its card. */
 interface GroupData {
@@ -134,12 +136,12 @@ interface Laid {
   readonly meets: ReadonlyMap<string, number>;
 }
 
-/** ELK's options for a milestone's inside: its tasks left to right by what waits on what. */
+/** ELK's options for a milestone's inside: its tasks top to bottom by what waits on what, the groups of one level side by side (each group's sub-tasks hang under its card). */
 const INSIDE = {
   'elk.algorithm': 'layered',
-  'elk.direction': 'RIGHT',
-  'elk.layered.spacing.nodeNodeBetweenLayers': '64',
-  'elk.spacing.nodeNode': '14',
+  'elk.direction': 'DOWN',
+  'elk.layered.spacing.nodeNodeBetweenLayers': '48',
+  'elk.spacing.nodeNode': '28',
   'elk.layered.spacing.edgeNodeBetweenLayers': '22',
   'elk.edgeRouting': 'ORTHOGONAL',
   'elk.spacing.edgeEdge': '10',
@@ -489,9 +491,12 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
     const y0 = Math.min(...groups.map((g) => g.y));
     const width = Math.max(...groups.map((g) => g.x + g.width)) - x0;
     const height = Math.max(...groups.map((g) => g.y + g.height)) - y0;
-    const zoom = Math.min(1, (box.clientWidth - 2 * MARGIN.side) / width, (box.clientHeight - MARGIN.top - MARGIN.side) / height);
-    if (zoom < least) return undefined;
-    return { x: (box.clientWidth - width * zoom) / 2 - x0 * zoom, y: MARGIN.top - y0 * zoom, zoom };
+    const fitted = Math.min(1, (box.clientWidth - 2 * MARGIN.side) / width, (box.clientHeight - MARGIN.top - MARGIN.side) / height);
+    if (fitted < least) return undefined;
+    // The canvas never zooms past its minimum (minZoom): a plan wider than that at it starts at its left edge, not cut off on both sides.
+    const zoom = Math.max(MIN_ZOOM, fitted);
+    const fits = width * zoom <= box.clientWidth - 2 * MARGIN.side;
+    return { x: fits ? (box.clientWidth - width * zoom) / 2 - x0 * zoom : MARGIN.side - x0 * zoom, y: MARGIN.top - y0 * zoom, zoom };
   };
   const fit = (ms: number): void => {
     const at = framing(shape.milestones.map((m) => m.id));
@@ -511,6 +516,19 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
     });
   }, [laid]);
 
+  // A milestone you open is framed whole: a wide one (its tasks side by side) would otherwise open past the edge of the screen.
+  const shownFolded = useRef(folded);
+  useEffect(() => {
+    const before = shownFolded.current;
+    shownFolded.current = folded;
+    const opened = [...before].filter((id) => !folded.has(id));
+    if (!opened.length) return;
+    requestAnimationFrame(() => {
+      const at = framing(opened);
+      if (at) void flow.setViewport(at, { duration: 320 });
+    });
+  }, [folded]);
+
   return (
     <div ref={wrap} className={cx(p.canvas, c.canvas)} data-ready={laid ? 'true' : 'false'}>
       <ReactFlow<PlanNode, PlanEdge>
@@ -519,7 +537,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
         nodeTypes={NODE_TYPES}
         edgeTypes={EDGE_TYPES}
         colorMode={theme}
-        minZoom={0.2}
+        minZoom={MIN_ZOOM}
         maxZoom={3}
         nodesDraggable={false}
         nodesConnectable={false}
@@ -570,7 +588,8 @@ function GroupBody({ group }: { readonly group: GroupData }) {
   const n = group.rows.length;
   const done = group.rows.filter((k) => COMPACT_STATES.has(k.state)).length;
   const review = group.rows.filter((k) => k.state === 'review').length;
-  const summary = `${n} sub-task${n === 1 ? '' : 's'} · ${done} done${review ? ` · ${review} in review` : ''}`;
+  // Each word goes through the catalog on its own: a whole sentence with a count would match only part of it.
+  const summary = [`${n} ${tr(n === 1 ? 'sub-task' : 'sub-tasks')}`, `${done} ${tr('done')}`, ...(review ? [`${review} ${tr('in review')}`] : [])].join(' · ');
   return (
     <div className={p.taskGroupBody} style={{ height: groupBodyHeight(n, group.open) }}>
       <button
@@ -583,7 +602,7 @@ function GroupBody({ group }: { readonly group: GroupData }) {
         }}
       >
         <Icon name={group.open ? 'chevronUp' : 'chevronDown'} size={10} />
-        {tr(summary)}
+        {summary}
       </button>
       {group.open
         ? group.rows.map((k) => (
