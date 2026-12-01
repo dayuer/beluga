@@ -173,7 +173,7 @@
   font-size: 15px;
   font-weight: 600;
   color: var(--text);
-  cursor: var(--press-cursor);
+  cursor: pointer;
 }
 .projectSwitch:hover,
 .projectSwitch[data-state='open'] {
@@ -203,7 +203,7 @@
   text-align: left;
   font: inherit;
   color: var(--text);
-  cursor: var(--press-cursor);
+  cursor: pointer;
   transition: background var(--dur) var(--ease-out);
 }
 .row:hover {
@@ -276,7 +276,7 @@
   font: inherit;
   font-size: 12px;
   color: var(--text-3);
-  cursor: var(--press-cursor);
+  cursor: pointer;
 }
 .back:hover {
   color: var(--text);
@@ -631,7 +631,7 @@
   box-shadow:
     0 0 0 1px var(--hairline-strong),
     0 1px 2px rgba(0, 0, 0, 0.05);
-  cursor: var(--press-cursor);
+  cursor: pointer;
   /* The hover lift moves `top`, never transform: a transform transition makes WebKit give the card (and so the
      zoomed viewport) its own layer, drawn at the old scale and stretched, so zoomed text went soft (KLD-70). */
   top: 0;
@@ -721,10 +721,6 @@
   gap: 6px;
   min-width: 0;
 }
-/* Its key whole (it's short); the agent's name beside it gives way first. */
-.taskTop > .taskKey {
-  flex: none;
-}
 .taskKey {
   font-size: 11px;
   font-weight: 500;
@@ -749,6 +745,26 @@
 }
 .forYou {
   color: var(--text-2);
+}
+/* The agent and model on a plan's task card (TaskAgentChip.tsx). */
+.taskAgent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-2);
+  min-width: 0;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.taskAgent > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.taskAgent[data-ran='no'] {
+  opacity: 0.7;
 }
 .markChip {
   padding: 0 6px;
@@ -812,7 +828,7 @@
   font-weight: 600;
   color: var(--bg);
   background: var(--accent);
-  cursor: var(--press-cursor);
+  cursor: pointer;
   transition: background-color 150ms;
 }
 .startButton:hover {
@@ -832,7 +848,7 @@
   font-size: 12px;
   font-weight: 550;
   color: var(--text-2);
-  cursor: var(--press-cursor);
+  cursor: pointer;
   transition: box-shadow 220ms var(--ease-out), background 220ms var(--ease-out);
 }
 .gateMark {
@@ -1141,6 +1157,12 @@
   border-radius: 8px;
   container-type: inline-size;
 }
+/* A narrow row (the outline in two columns): the agent's mark alone, its name in the tooltip, so the task's title keeps its room. */
+@container (max-width: 560px) {
+  .oTaskMeta .taskAgent > span {
+    display: none;
+  }
+}
 .oTask:hover {
   background: var(--bg-hover);
 }
@@ -1157,7 +1179,7 @@
   height: 34px;
   padding: 0 6px;
   border-radius: 7px;
-  cursor: var(--press-cursor);
+  cursor: pointer;
   outline: none;
 }
 .oTaskMain:focus-visible {
@@ -1205,7 +1227,7 @@
   font: inherit;
   font-size: 12px;
   color: var(--text-2);
-  cursor: var(--press-cursor);
+  cursor: pointer;
 }
 .oGate:hover {
   color: var(--text);
@@ -1290,7 +1312,7 @@
   text-align: left;
   color: var(--warn);
   background: color-mix(in srgb, var(--warn) 11%, transparent);
-  cursor: var(--press-cursor);
+  cursor: pointer;
 }
 .chatBox {
   display: flex;
@@ -1364,7 +1386,7 @@
   color: var(--text);
   background: var(--bg-raised);
   box-shadow: inset 0 0 0 1px var(--hairline-strong);
-  cursor: var(--press-cursor);
+  cursor: pointer;
 }
 /* The box over its image chips (see MentionHighlighter). */
 .chatInputWrap {
@@ -1397,7 +1419,7 @@
   border-radius: 8px;
   color: var(--bg);
   background: var(--accent);
-  cursor: var(--press-cursor);
+  cursor: pointer;
 }
 .chatSend:disabled {
   color: var(--text-3);
@@ -1428,7 +1450,7 @@
   font-size: 12.5px;
   color: var(--text-2);
   text-align: left;
-  cursor: var(--press-cursor);
+  cursor: pointer;
 }
 .stripMain:hover {
   background: var(--bg-hover);
@@ -2060,7 +2082,7 @@ textarea.goalBox {
   font-size: 12.5px;
   color: var(--text);
   text-align: left;
-  cursor: var(--press-cursor);
+  cursor: pointer;
 }
 .msTaskRow:hover {
   background: var(--hover, color-mix(in srgb, var(--text) 6%, transparent));
@@ -2266,9 +2288,6 @@ textarea.goalBox {
     animation: none;
   }
 }
-/* fork (BLG-124): narrow, the actions go under the plan’s name */
-.pageHead { flex-wrap: wrap; gap: 6px 16px; }
-.headMain { flex: 1 1 260px; }
 
 /* Who plans, builds and checks (BLG-982): one sentence, its agents the pickers in it. */
 .roles {
@@ -2298,7 +2317,7 @@ textarea.goalBox {
   color: var(--text-3);
   font: inherit;
   font-size: 0.88rem;
-  cursor: var(--press-cursor);
+  cursor: pointer;
 }
 .rolesSwitch:hover {
   background: var(--bg-hover);

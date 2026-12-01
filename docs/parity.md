@@ -19,7 +19,7 @@ Columns: **Core** is the API method or intent it uses; **Mac** is where you find
 | `/run` | `session.submit` → `runCommand` | typed in the composer · Toolbar Run (shows the terminal, keeps the keyboard in the message box) · the panel's Terminal tab ▶ · person sheet “Run a command…” |
 | `/terminal` | `session.submit` → `runCommand` | typed in the composer · the right panel's Terminal tab (⌥⌘3) or the drawer under the chat (⌘J, Settings › Terminal picks which) · Go › Terminal (⌘6) |
 | `/setup` | `session.submit` → `runCommand` | typed in the composer · the panel terminal's Commands… |
-| `/handoff` | `session.submit` → `runCommand` | typed in the composer · Toolbar ⋯ › Share… › Can take it over · ⌘K “Share So Someone Takes It Over…” (Hand off lives in Share, BLG-967) |
+| `/handoff` | `session.submit` → `runCommand` | typed in the composer · Toolbar ⋯ › Share… › Send a Copy… · ⌘K “Send Someone a Copy…” (Hand off lives in Share, BLG-967) |
 | `/model` | `session.submit` → `runCommand` | typed in the composer (`/model codex:gpt-5` picks another agent: a live conversation is handed off) · Composer agent picker (runtimes as groups, BLG-446) |
 | `/search` | `session.submit` → `runCommand` | typed in the composer · Sidebar › Search · ⌘⇧F |
 | `/usage` | `session.submit` → `runCommand` | typed in the composer · Sidebar › Usage (⌘5) |
@@ -117,7 +117,7 @@ Columns: **Core** is the API method or intent it uses; **Mac** is where you find
 | `project` | sheet and right-click menu |
 | `archived` | sheet and right-click menu |
 | `agents` | sheet |
-| `ws_share` | Share sheet: everyone in the room with an access popup (Can see / Can chat / Can fork / Can fork with secrets / Remove access: forks only for a friend over the network, in a worktree), Invite by Link…; the add row's What they can do also offers Can take it over for a worktree (what Hand off was, BLG-967; `takeOver` opens on it), and Write a handoff note |
+| `ws_share` | Share sheet (BLG-1086): Add a friend… (one pick adds them, able to chat); everyone with access, each with an access popup (Can see / Can chat / Can fork / Remove access: forks only for a friend over the network, in a worktree) and, beside Can fork, a With secrets switch; ••• › Invite by Link… (or Add a Friend…), Write a Handoff Note, What Forks Bring…; for a worktree, Send a Copy… opens its other page, one pick and Send (what Hand off was, BLG-967; `takeOver` opens on it) |
 | `shared` | sheet (Chat / Files / Changes, who's in it, Leave… with an alert; the people button on its toolbar) and right-click menu |
 | `clear` | sheet |
 | `invite_person` | sheet: workspaces with Invite buttons, Work here / Follow |
@@ -206,9 +206,9 @@ Columns: **Core** is the API method or intent it uses; **Mac** is where you find
 | `invites.change` | ✓ |
 | `invites.remove` | ✓ |
 | `remote.requestWorktree` | ✓ |
-| `remote.handoff` | ✓ the Share sheet's Hand Over (Can take it over) |
-| `remote.canHandOff` | ✓ the Share sheet, when Can take it over and a friend are picked: who can't take it and why |
-| `remote.handoffNote` | ✓ the Share sheet's Write a handoff note: in the chat and as `.beluga/scratch/HANDOFF.md` |
+| `remote.handoff` | ✓ the Share sheet's Send a Copy… › Send to … |
+| `remote.canHandOff` | ✓ the Share sheet, when someone is picked in Send a Copy: who can't take it and why |
+| `remote.handoffNote` | ✓ the Share sheet's ••• › Write a Handoff Note: in the chat and as `.beluga/scratch/HANDOFF.md` |
 | `diff.load` | ✓ |
 | `diff.select` | ✓ |
 | `shell.run` | ✓ the search field over a shared workspace's Files (find + grep) |
@@ -344,9 +344,9 @@ Columns: **Core** is the API method or intent it uses; **Mac** is where you find
 | `workspaces.newWorktree` | ✓ |
 | `workspaces.newChat` | ✓ |
 | `workspaces.startChat` | ✓ New chat composer: starts on the first message with the selected Act/Plan mode |
-| `workspaces.startWorktree` | ✓ (→ the new worktree's id; `plan`: its agent plans first; `tasks`: Advanced Planning, its conversation is a draft plan's home (the home composer's new worktree mode menu); `quiet`: the window stays put; `agent`: who works it, from the home composer's Create Worktree ▾ › Start with ▸ (BLG-506); `land`: Straight to main, both new-worktree boxes' Then (BLG-973). The phone's Ask › a project › Worktree, with Plan first, since 1.5, and its agent chip (1.35); Your Mac's `start_worktree`) |
+| `workspaces.startWorktree` | ✓ (→ the new worktree's id; `plan`: its agent plans first; `tasks`: Advanced Planning, its conversation is a draft plan's home (the home composer's new worktree mode menu); `quiet`: the window stays put; `agent`: who works it, from the home composer's Create Worktree ▾ › Start with ▸ (BLG-506); `land`: Straight to main, both new-worktree boxes' Then (BLG-973); `copy`: a full copy, an instant copy or one with caches, both new-worktree boxes' Copy, shown where an instant copy can be made (BLG-1051, BLG-1066). The phone's Ask › a project › Worktree, with Plan first, since 1.5, and its agent chip (1.35); Your Mac's `start_worktree`) |
 | `workspaces.branches` | New worktree › Based on popup |
-| `workspaces.fork` | ✓ |
+| `workspaces.fork` | ✓ (`copy`: an instant or a full copy, else the project's New worktrees setting; an instant fork keeps everything, BLG-1051) |
 | `workspaces.editPrompt` | Edit on your own message (hover, or right-click › Edit Message) › the message opens in place: Rewind Here or New Fork, then ↩ |
 | `workspaces.continueInWorktree` | Continue in New Worktree… (toolbar and the ask banner) › sheet: Task, Based on, Agent (BLG-506: one that can't resume the conversation starts fresh, handed it, and the sheet says so), Name (the chat becomes the worktree) |
 | `workspaces.archive` | ✓ |
@@ -361,6 +361,9 @@ Columns: **Core** is the API method or intent it uses; **Mac** is where you find
 | `workspaces.archivePlan` | ✓ the Archive dialog says how much space it frees |
 | `workspaces.deletePlan` | ✓ the Delete dialog says how many commits were never pushed or merged, and leads with Archive (the phone's Delete step says it too); the Overview's Delete for picked rows names each worktree that would lose some |
 | `workspaces.freeSpace` | ✓ Free Up Space on a worktree: clears its dependencies, builds and caches |
+| `workspaces.takeTurn` | ✓ A task waiting for its turn in the main folder: the banner above its message box › Take It Now (BLG-1068) |
+| `workspaces.giveTurnBack` | ✓ The task holding the main folder: the banner above its message box › Give It Back (BLG-1068) |
+| `workspaces.fillIn` | ✓ Inspector › Copy › Bring Them In, on a code-only worktree: the folders it left out come in (BLG-1063) |
 | `workspaces.remove` | ✓ also the Overview's picked rows (⌘-click, Shift-click or ⌘A, live or archived), deleted together after one question that names any unpushed commits (⌘⌫ or the bar's Delete…) |
 | `workspaces.commit` | ✓ |
 | `workspaces.merge` | ✓ |
@@ -463,7 +466,7 @@ Columns: **Core** is the API method or intent it uses; **Mac** is where you find
 | `env.saveEndpoint` | ✓ Settings › Claude › Local models › Add Endpoint / Save |
 | `env.removeEndpoint` | ✓ Settings › Claude › Local models › Remove |
 | `env.checkEndpoints` | ✓ Settings › Claude › Local models › Check Again |
-| `env.testDatabase` | ✓ Settings › Environment › Database (Test Connection) |
+| `env.testDatabase` | ✓ Settings › Environment › Database (Test Connection), shown where the variables point at a database |
 | `env.claudeDotenv` | ✓ Settings › Environment › Your agent (and a .env approval's Always) |
 | `attachments.add` | ✓ |
 | `attachments.addFile` | ✓ a pasted path of an image becomes a waiting thumbnail |
@@ -479,6 +482,10 @@ Columns: **Core** is the API method or intent it uses; **Mac** is where you find
 | `local.statFiles` | ✓ ⌘V of file paths attaches the files (⌘⇧V keeps the words) |
 | `projects.add` | ✓ Add projects sheet, Choose Folders…, drop folders on the sidebar |
 | `projects.setNaming` | ✓ Project Settings › General: Branch prefix and PR titles, yours or “Save to beluga.json” (BLG-1033) |
+| `projects.copyChoice` | ✓ Project Settings › General: New worktrees, the sentence under it (what Automatic does here and why) and the new-worktree box's Instant copy chip (BLG-1051) |
+| `projects.devDriveChat` | ✓ What’s a Dev Drive? › Set It Up for Me: a new Your PC chat that makes the Dev Drive and moves the project with you (BLG-1069) |
+| `projects.openDevDrive` | ✓ Project Settings › New worktrees, on Windows 11 when a Dev Drive would make instant copies: Set Up a Dev Drive… opens Windows Settings › Disks & volumes (BLG-1062) |
+| `projects.setCopy` | ✓ Project Settings › General: New worktrees, Automatic, Full copy, Instant copy or Instant copy with caches, yours or “Save to beluga.json” (BLG-1051, BLG-1066) |
 | `projects.origin` | ✓ new work sent to one of your computers: its project found there by origin, or cloned from it (BLG-788) |
 | `projects.addFolder` | ✓ (a dropped folder of projects is watched) |
 | `projects.initGit` | ✓ Add projects sheet: a plain folder’s row offers Set Up Git |
@@ -495,7 +502,7 @@ Columns: **Core** is the API method or intent it uses; **Mac** is where you find
 | `network.friends.list` | ✓ sidebar Friends, the one people list (presence dots, notes, unread, relayed link; a friend in your room also shows their agent on and Following there) |
 | `network.friends.addFromRoom` | ✓ sidebar Friends › Not friends yet › Add as friend (people in your room who aren't friends; never guests); the room card's Add as Friend; after joining a room by link, “Add <host> as a friend?” |
 | `network.friends.answerOffer` | ✓ sidebar Friends › “kay wants to add you as a friend” › Accept / Not Now (right-click); the phone: a NeedsYou item with Accept / Not now |
-| `network.friends.ask` | ✓ a non-friend's profile card (a channel's members, names in chats) › Add Friend (BLG-1041); the room card's Add as Friend goes the room's way |
+| `network.friends.ask` | ✓ a non-friend's profile card (a channel's members, names in chats) › Add Friend (BLG-1041); a channel's member list › someone's ••• › Add Friend, which waits until you're both online when they're offline (BLG-1080); the room card's Add as Friend goes the room's way |
 | `network.friends.search` | ✓ Add a Friend sheet › Find Friends of Friends (type two letters or more, BLG-1042) |
 | `network.friends.askThrough` | ✓ Add a Friend sheet › Find Friends of Friends › a person › Add Friend (passed on by your mutual friend) |
 | `network.friends.invite` | ✓ Add a Friend sheet › Create Invitation (code, link, QR, expiry) |
@@ -614,11 +621,11 @@ Columns: **Core** is the API method or intent it uses; **Mac** is where you find
 | `board.createLabel` | ✓ a task's Labels menu › New Label… (a name, an icon, a color) |
 | `board.removeLabel` | ✓ the New Label sheet: a project label's remove button (under Labels of this project) |
 | `board.setContext` | ✓ Tasks › ⋯ › About This Project… (what the agent reads when it writes a task here; shared with teammates) |
-| `board.syncTeams` | ✓ Tasks › ⋯ › Sync with Linear… (the sheet checks the key and lists its teams) |
-| `board.syncConnect` | ✓ the Sync with Linear sheet › Connect (a team, Autosync, Also Send Open Tasks) |
-| `board.syncDisconnect` | ✓ the Sync with Linear sheet › Disconnect… |
-| `board.syncNow` | ✓ Tasks › ⋯ › Sync Now, and the Sync with Linear sheet’s Sync Now (the Linear pill in the Tasks bar opens the sheet) |
-| `board.syncAuto` | ✓ the Sync with Linear sheet › Autosync |
+| `board.syncTeams` | ✓ Tasks › ⋯ › Sync with Linear or Jira… (the sheet checks a Linear key, or Jira's site, email and token, and lists its teams or projects) |
+| `board.syncConnect` | ✓ the Sync with Linear or Jira sheet › Connect (a team or project, Autosync, Also Send Open Tasks) |
+| `board.syncDisconnect` | ✓ the sync sheet › Disconnect… |
+| `board.syncNow` | ✓ Tasks › ⋯ › Sync Now, and the sync sheet’s Sync Now (the Linear or Jira pill in the Tasks bar opens the sheet) |
+| `board.syncAuto` | ✓ the sync sheet › Autosync |
 | `sentinel.create` | ✓ New Sentinel (⌘N on the list, ⌘K › New Sentinel…, the empty list's New Sentinel and Try a Recipe): a recipe from the list (Nightly tests makes its Fix the nightly failure too, after it), Build It Yourself, or Describe It (then `sentinel.ask`); it starts paused · the agent's `sentinel_create` in any of your chats |
 | `sentinel.update` | ✓ a sentinel's page: changes save at once (When, Steps with every kind's fields — an Ask Your Agent step's Agent pop-up picks the agent and model, BLG-497 —, Properties, whose Agent sets every agent step's; unticking the merge step's Ask Me Before Merging asks first) · the agent's `sentinel_update` (a change to what it can do pauses it) |
 | `sentinel.remove` | ✓ a sentinel's ⋯ and right-click › Delete… (confirms) · the agent's `sentinel_remove` (always asks your approval, even when your agent never asks otherwise: the card in the conversation and the phone's needs-you) |
@@ -696,6 +703,13 @@ Columns: **Core** is the API method or intent it uses; **Mac** is where you find
 | `team.knock` | ✓ a task's page, after "Ata is working on this": Knock to Join (pick whose worktree when several teammates are on it); Knock Again after a Not Now |
 | `team.cancelKnock` | ✓ Take Back next to "Knocked. Waiting for Ata to let you in" on the task's page |
 | `team.answerKnock` | ✓ the knock's card in the worktree's chat (Let In as Editor, Let In as Viewer; ••• › Not Now) and the bell's row; the phone's card (Let In as Editor / Not Now / Let In as Viewer) |
+| `team.envDecide` | ✓ a teamed project's page › Environment: the teammate, the key names their Mac lacks (hover for every name), Send Once, Don't Send, ••• › Always for This Team; the bell's row; the phone's card (Send Once / Don't Send / Always for This Team) |
+| `team.envForget` | ✓ a teamed project's page › Environment › Teammates get keys they lack from yours without asking › Ask Each Time |
+| `team.envShare` | ✓ a teamed project's Environment settings: a key's mark › Share Yours with the Team; the team bar's Share N With the Team, ••• › Share Your Changes / Share N Only You Have |
+| `team.envFetch` | ✓ a teamed project's Environment settings: a key's mark › Use bob's; the team bar's Fetch N / Use Newer (N) |
+| `team.envUse` | ✓ a teammate's share: Use Them on the project page's Environment, in the strip above each of its worktrees' chats, the bell's row; the phone's card (Use Them / Not Now) |
+| `team.envSkip` | ✓ the same rows' Not Now; the phone's card |
+| `team.envRefresh` | ✓ opening a teamed project's Environment settings (no control of its own) |
 | `team.befriend` | ✓ the team badge on a project's row › its card › Add Friend beside someone on the team who isn't a friend (BLG-510); and Tasks › the faces beside Active and Backlog › someone › their card › Add Friend (BLG-906); they Accept like any friend request |
 | `team.leave` | ✓ project ••• › Leave Team with Ata (Leave Team with several teammates: off it for everyone, BLG-510) |
 | `plans.create` | ✓ Plans › New Plan (a goal; the agent plans in a conversation of its own in the project's main folder; How it runs › Autopilot › Never wait for me is Full Autopilot, BLG-981; Agents says “Planned, built and checked by …”, its Mix Agents a picker per part, BLG-982); the phone's Ask › a project › Plan (1.5); Your Mac's `start_plan` (quietly) |
@@ -827,7 +841,7 @@ What an agent run does on each runtime (BLG-461, OpenCode BLG-686, Copilot BLG-8
 | Fork a worktree | `/fork`, `workspaces.fork`, `canFork` | pass | fallback (`fallback:fork`): the toolbar's Fork says it in its hint, and the fork's first run says it as it starts | pass (`session/fork`) | fallback (`fallback:fork`): the toolbar's Fork says it in its hint, and the fork's first run says it as it starts | fallback (`fallback:fork`): the toolbar's Fork says it in its hint, and the fork's first run says it as it starts | fallback (`fallback:fork`): the toolbar's Fork says it in its hint, and the fork's first run says it as it starts |
 | Edit a sent message (Rewind Here, New Fork) | `workspaces.editPrompt` | pass | fallback (`fallback:rewind`): the files go back; the line under the edit says the conversation starts afresh | fallback (`fallback:rewind`): the files go back; the line under the edit says the conversation starts afresh | fallback (`fallback:rewind`): the files go back; the line under the edit says the conversation starts afresh | fallback (`fallback:rewind`): the files go back; the line under the edit says the conversation starts afresh | fallback (`fallback:rewind`): the files go back; the line under the edit says the conversation starts afresh |
 | Skills and custom commands | `claudeCode.skills`, `skills` | pass (native) | fallback (`fallback:skills`): translated; each one in the / list says what isn't on Codex | pass (it loads your Claude Code skills itself; custom commands are expanded for it, Claude Code's own built-ins go in as text with a note) | pass (it loads your Claude Code skills and commands itself; others are expanded for it, Claude Code's own built-ins go in as text with a note) | pass (its own skills and commands run as typed; Claude Code's custom commands are expanded for it, Claude Code's own built-ins go in as text with a note) | pass (Claude Code's custom commands are expanded for it; its own run as typed) |
-| MCP servers of your own | `claudeCode.mcpServers`, `claudeCode.mcpSignIn`, `claudeCode.mcpSetEnabled` | pass | pass (its own from `~/.codex/config.toml` through `mcpServerStatus/list`, signed in with `mcpServer/oauth/login`, turned on and off with `config/value/write`; a friend's task gets them switched off) | n/a: the ones in your OpenCode config run in its runs, as in OpenCode; Settings lists Claude Code's and Codex's | n/a: the ones in your Copilot config (and its GitHub server) run in its runs, as in Copilot; Settings lists Claude Code's and Codex's | n/a: the ones in your Antigravity config run in its runs, as in Antigravity; Settings lists Claude Code's and Codex's | n/a: the ones in its own config run in its runs; Settings lists Claude Code's and Codex's |
+| MCP servers of your own | `claudeCode.mcpServers`, `claudeCode.mcpSignIn`, `claudeCode.mcpSetEnabled` | pass | pass (its own from `~/.codex/config.toml` through `mcpServerStatus/list`, signed in with `mcpServer/oauth/login`, turned on and off with `config/value/write`; a friend's task gets them switched off) | n/a: the ones in your OpenCode config run in its runs, as in OpenCode; Settings lists Claude Code's and Codex's | n/a: the ones in your Copilot config (and its GitHub server) run in its runs, as in Copilot; Settings lists Claude Code's and Codex's | n/a: the ones in your Antigravity config run in its runs, as in Antigravity, and in your own runs your Claude Code's too (but for one named like its own, and one that signs in through Claude Code, like claude_design); its first turn waits until they've connected (up to 20 s); Settings lists Claude Code's and Codex's | n/a: the ones in its own config run in its runs; Settings lists Claude Code's and Codex's |
 | Questions the agent asks you mid-run | `questions.answer`, `canAskUser` | pass | n/a: Codex asks in its answer, and you reply in the box | n/a: its question tool is off (it can't reach you over ACP), so it asks in its answer and you reply in the box | n/a: its question form is off (`--no-ask-user`: it can't reach you over ACP), so it asks in its answer and you reply in the box | pass: its question form can't reach you over ACP, so Beluga asks its `ask_question` for it (a card, on the phone too) and your answer is its next turn | n/a: it asks in its answer (`canAskUser`), and you answer in the next message |
 | Sub-agents and background agents | `claudeCode.findAgent`, `hasSubagents`, `hasBackgroundAgents` | pass | pass (its multi_agent on for your own runs, off for friends' and side calls: each sub-agent a row on the card with its name, prompt, steps and report, on the phone's sub-agent sheet too; the run stays open while ones it didn't wait for still work, up to the same 3 hours; Stop interrupts each one's turn. No Watch page or sidebar row: Codex keeps no Claude Code transcript for them) | pass (its task tool's sub-agents, each a row on the card; no background agents: a run ends when it answers) | n/a: no sub-agent rows; a run ends when it answers | n/a: no sub-agent rows (`hasSubagents`, `hasBackgroundAgents`). A command it leaves running in the background (`run_command` past its WaitMsBeforeAsync) keeps the run open, the card showing the command, up to the same 45 minutes as Claude's; once it ends, a turn of its own goes on (`backgroundCommands` in `src/agent/runtime/acp/extension.ts`) | n/a: no sub-agent rows (`hasSubagents`, `hasBackgroundAgents`); a run ends when it answers |
 | Claude Code sessions outside Beluga | `claudeCode.steps` | pass | n/a: Claude Code's own transcripts | n/a: Claude Code's own transcripts | n/a: Claude Code's own transcripts | n/a: Claude Code's own transcripts | n/a: Claude Code's own transcripts |
@@ -894,7 +908,7 @@ The same scenarios run on every runtime (`tests/runtime-conformance.ts`, `npx vi
 | Your own keyboard shortcuts (BLG-289): Settings › Keyboard (Help › Keys and Commands, ⌘/, ⌘K › Keyboard Shortcuts…) lists every shortcut by section; click a key and press the new one, + for another key, × to take one away, ↺ back to its own, Reset All with Undo; a key something else has offers Swap / Use Here / Cancel (↩ / esc), what macOS keeps (⌘Q, ⌘C…) and keys that would type are refused with why; find a shortcut by name or by pressing its keys (and see a key is free). The window, the pages' own keys, the message box, requests, the sidebar, the talk shortcut, the menu bar's accelerators (`set_menu_keys`, off while recording), tooltips and the palette all follow; kept on this Mac (`prefs.shortcuts`) | Mac (`lib/shortcuts-model.ts`, `lib/shortcuts.ts`, `dialogs/KeyboardSettings.tsx`) |
 | Right-click menus: messages (Copy, Copy as Markdown, Quote in Reply, Ask Your Agent About This, Open Image), code blocks, files (Open, Show in Finder, Copy Path, Mention in Chat, Save a Copy…), a path named in chat (Open, Show in Finder, Copy Path), changed files and commits in Diff, search results, Usage rows, notifications | Mac |
 | Save a shared file where you choose (`files.download` with `to`, the Save panel) | Mac |
-| A new worktree's form: Based on (`workspaces.branches`), Name, Then (its own branch or Straight to main), Create Worktree (`workspaces.startWorktree` with `base` / `name` / `land`) | Mac |
+| A new worktree's form: Based on (`workspaces.branches`), Name, Then (its own branch or Straight to main), Copy (instant or full, where an instant copy can be made: `projects.copyChoice`), Create Worktree (`workspaces.startWorktree` with `base` / `name` / `land` / `copy`) | Mac |
 | No standing main conversation per project (BLG-70): a project's conversations are the chats and worktrees you start; the main checkout is the project's home (Update main, Fetch, Merge into main, its terminal), not a conversation. Nothing lists or opens it as one (sidebar, Overview, ⌘K, @mentions, the project menu, notifications, the phone's Work and Open on your Mac go to its home or the chat it became), and the agent never runs in it on its own. Once, at startup, a main conversation from before becomes an ordinary chat in its project with its history, agent session, model and usage, named after its first message (`workspaces/main-migration.ts`; an empty one goes) | both (core: `workspaces/main-migration.ts`, `client/screen.ts` `viewFor`, `core/workspace-controller.ts`; Mac: `lib/project-home.ts` `newChatProject`) |
 | Never change main: every agent run in a project's main folder (the main checkout, or a chat there) is questions only. Edits, writes and shell commands that aren't clearly read-only are denied (`agent/policy.ts` `askOnly`, `agent/read-only.ts`), the agent is told so, and a change request makes it call `continue_in_worktree`: a new worktree from the latest origin, named after the task, and the chat itself becomes that worktree (same conversation and agent session, now in the worktree's folder), and the work goes on there (your own requests move right away; someone else's ask you first) | both (core) |
 | A project's home (`project` view): icon, name, main's branch and how it compares with origin, counts (active / ready to merge / archived, earnings), “What do you want to do in …?” with New Worktree (Based on, Name) or Just Ask, then its worktrees, questions and recently archived (Show All in Overview), and last (with Stripe or RevenueCat connected) its Earnings as one folded row: earned in the last 7 / 30 / 90 days, payments and paying customers (Stripe's), each against the span before, and the last payment; unfolded (both kept), the range, a bar per day, each source's part of it (with both), RevenueCat's MRR, active subscriptions, active trials, new customers and "You keep" with Open RevenueCat, and Stripe's latest payments (All / Refunds / Failed, New for what arrived while shown, Show All, Open Stripe; Earnings… for the sheet). Clicking a project opens it | Mac (`views/ProjectHome.tsx`, `lib/project-home.ts`) |

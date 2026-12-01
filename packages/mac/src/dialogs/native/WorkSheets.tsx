@@ -23,7 +23,7 @@ import { useActions } from '../../lib/actions.js';
 import { nativeSheets, useNativeSheet } from '../../lib/native-sheet.js';
 import { t } from '../../i18n/index.js';
 import { useApi, useApp, useBeluga, useMachine } from '../../lib/beluga.js';
-import { type NativeSheet, closeSheet, useSheet } from '../../lib/sheets.js';
+import { type NativeSheet, closeSheet, openSheet, useSheet } from '../../lib/sheets.js';
 import { RemoteWorktreeForm } from './RemoteWorktreeSheet.js';
 import { TemplateEditorSheet } from './TemplatesSheet.js';
 import { ContinueSheet } from './ContinueSheet.js';
@@ -34,6 +34,7 @@ import { CleanUpWorktreesAlert } from './CleanUpWorktrees.js';
 import { DeleteProjectAlert } from './DeleteProjectAlert.js';
 import { WorkConfirm } from './WorkConfirm.js';
 import { GitTroubleSheet } from './GitTroubleSheet.js';
+import { DevDriveSheet } from './DevDriveSheet.js';
 
 /** The folder and branch name Beluga makes from a name (as the core's `slug` does). */
 const slug = (name: string): string =>
@@ -231,6 +232,8 @@ export function NativeSheets() {
       return <OptionAlert sheet={sheet} close={close} />;
     case 'work':
       return <WorkConfirm key={`${sheet.wsId}:${sheet.action}`} wsId={sheet.wsId} action={sheet.action} close={close} />;
+    case 'dev_drive':
+      return <DevDriveSheet key={sheet.projectId} projectId={sheet.projectId} close={close} back={sheet.fromSettings ? () => openSheet({ kind: 'project_env', projectId: sheet.projectId, tab: 'general' }) : close} />;
     case 'clean_up_worktrees':
       return <CleanUpWorktreesAlert key={sheet.projectId} projectId={sheet.projectId} close={close} />;
     case 'delete_project':

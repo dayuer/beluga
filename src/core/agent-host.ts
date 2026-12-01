@@ -45,6 +45,7 @@ import { fallbackFor } from '../shared/runtime-fallbacks.js';
 import { agentForAsk } from './gateway/serve.js';
 import { fromMachine } from './client-context.js';
 import { buildPreviewAppend } from '../agent/preview-prompt.js';
+import { buildWritingStyleAppend } from '../shared/writing-style.js';
 import { experimentOn } from '../shared/experiments.js';
 import type { ReplyLanguage } from '../shared/reply-language.js';
 
@@ -1659,6 +1660,7 @@ export class AgentHost {
         ...(mcpTools ? { mcpTools } : {}),
         ...(chats ? { chatTools: chats } : {}),
         ...(previewBrief ? { previewBrief } : {}),
+        ...this.writingOf(),
         ...(sentinel ? { sentinelTools: sentinel.tools, sentinelBrief: sentinel.brief, ...(sentinel.inRun ? { sentinelRun: true } : {}), ...(sentinel.dashboard ? { dashboardTools: sentinel.dashboard } : {}) } : {}),
         // What MCP Apps here said for the model: your own runs only, wrapped as data (apps are third-party).
         prompt: withAppContext(this.promptOf(body, from, lane.sent), from === this.selfId ? (this.deps.appContext?.(body.channel) ?? []) : []),
@@ -1779,6 +1781,12 @@ export class AgentHost {
     return language ? { replyLanguage: language } : {};
   }
 
+  /** How you want your agent to write (Settings › Agent › Writing style, BLG-1083): every run here, a friend's too (it is your agent). */
+  private writingOf(): { readonly writingBrief?: string } {
+    const brief = buildWritingStyleAppend(this.store.getState().prefs.writingStyle);
+    return brief ? { writingBrief: brief } : {};
+  }
+
   /**
    * What the agent's own terminal on a conversation is given (BLG-534): what your own run there
    * would get (its folder and session, the task and its tools, your phone, your variables, the
@@ -1820,6 +1828,7 @@ export class AgentHost {
         ...(board?.tools ? { board: board.tools } : {}),
         ...(board?.brief ? { taskBrief: board.brief } : {}),
         ...(phone ? { phoneTools: phone.tools, phoneBrief: phone.brief } : {}),
+        ...this.writingOf(),
         ...(setup ? { setup } : {}),
         ...this.replyLanguage(),
         ...this.modelFor(place.model, place.agent, place.effort),
@@ -1848,6 +1857,7 @@ export class AgentHost {
       context: [],
       // Your own agents' dialogue, in your chat: in your Mac's language.
       ...this.replyLanguage(),
+      ...this.writingOf(),
       ...input,
       scope: input.scope ?? 'full',
       channel,

@@ -7,6 +7,7 @@ import { agySignInEnv } from './sign-in.js';
 import { agyFailure, agyModel, agyThought, systemMeta } from './run-parts.js';
 import { agyBrainDir, agyDataDir, dropAgySession, tidyAgyData } from './sessions.js';
 import { agyDialect, belugaToolOf } from './tools.js';
+import { AGY_MCP_NOTE, agyMcpReady, agyOwnMcpNames } from './mcp.js';
 
 /** What of Beluga's tools Antigravity gets, in bytes of their definitions (it keeps about 42 KB). */
 export const AGY_TOOL_BUDGET = 36_000;
@@ -28,7 +29,7 @@ export interface AgyExtensionOptions {
 export function antigravityExtension(opts: AgyExtensionOptions = {}): AcpExtension {
   const data = opts.dataDir ?? agyDataDir();
   return {
-    instructions: systemMeta,
+    instructions: (text) => systemMeta(`${text}\n\n${AGY_MCP_NOTE}`),
     // Over HTTP, as before the core: agy takes MCP servers over HTTP without saying so in its initialize.
     mount: 'http',
     tools: { dialect: agyDialect, belugaToolOf },
@@ -49,6 +50,9 @@ export function antigravityExtension(opts: AgyExtensionOptions = {}): AcpExtensi
     backgroundCommands: true,
     // It keeps about 42 KB of a client's tool definitions and drops the larger ones past it (tool-budget.ts): Beluga's fit in less.
     toolBudget: AGY_TOOL_BUDGET,
+    // Your Claude Code's MCP servers too (but for the ones its own config has), and the first turn waits until they've connected.
+    ownerMcp: () => agyOwnMcpNames(),
+    mcpReady: (names, since) => agyMcpReady(names, since),
     failure: agyFailure,
     tidy: () => tidyAgyData(data),
     dropSession: (sessionId) => dropAgySession(sessionId, data),

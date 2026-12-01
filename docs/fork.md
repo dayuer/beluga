@@ -215,7 +215,7 @@ fork 原来在 `src/companion/protocol.ts` 里接在上游后面编自己的 min
 - `packages/mac/src/plans/PlanPage.tsx`、`PlanChat.tsx`、`PlanOutline.tsx`、`PlanDetails.tsx`、`plan-ask-model.ts`（`tests/mac-plan-decide.test.ts`）：你要做的任务点 Decide…，计划的对话打开并滚到这个任务的卡片
 - `packages/mac/src/plans/plans.module.css`：末尾三行，窄屏时操作换到计划名下面（BLG-124）
 
-任务卡片上的模型（2026-11-18 从原来的角色代码里挪出来，改成只读上游的数据）：数据在 `src/fork/plans/task-agent.ts`（`taskAgentSeen`），界面在 `packages/mac/src/fork/plans/TaskAgentChip.tsx` 和 `task-agent.module.css`，测试 `tests/fork-task-agent.test.ts`。开工后显示任务所在工作树当前的 agent 和模型；没开工时显示将来做它的：任务自己的 agent，否则计划的建造者（`Plan.agent`），否则项目的 agent，都没有就不显示（用你的默认 agent）；你自己做的任务不显示。名字按上游计划页的写法，agent 加模型（“Claude (Haiku)”）。大纲没开工也显示，画布只在开工后显示（画布的任务节点拿不到计划，补上要改上游文件三行以上）。上游文件的接入点：`packages/mac/src/plans/PlanCanvas.tsx`、`PlanOutline.tsx` 各两行（import 和一行组件）。只在 Mac 上，手机的计划页没有任务卡片上的模型。
+任务卡片上的 agent 和模型由上游 beluga-labs/beluga#650 收下（`packages/mac/src/plans/TaskAgentChip.tsx`）。2026-12-01 同步时删掉了 fork 自己的那份（`fork/plans/TaskAgentChip.tsx`、`task-agent.module.css`、`src/fork/plans/task-agent.ts`、`tests/fork-task-agent.test.ts`）。
 
 ### ACP 智能体（已由上游合并：beluga-labs/beluga#626，2026-11-24）
 
@@ -292,7 +292,7 @@ ACP 核心、内置清单、Registry、你的 ACP 智能体、它们的用量和
 M9 合并后 `sync-upstream --report` 在这个分支上查出的未登记文件。全部是这个分支自己的改动（快照提交 `1556b0730` 以及之后改用上游计划角色的几个提交），按用途登记：
 
 - Antigravity：2026-11-20 由上游 beluga-labs/beluga#593 合并（运行时 `src/agent/runtime/antigravity/` 及其接入点现在都是上游的），fork 的那份已在同步时换成上游的。fork 在这里只剩 `src/workspaces/manager.ts` 的 `hasBranch`。
-- 计划里“Decide…”直接打开那张卡片（并滚到它）：`packages/mac/src/plans/plan-ask-model.ts`、`packages/mac/src/plans/PlanChat.tsx`、`packages/mac/src/plans/PlanDetails.tsx`、`packages/mac/src/plans/PlanOutline.tsx`（另加任务卡上的 `TaskAgentChip`，在 fork 自己的 `fork/plans/` 里）
+- 计划里“Decide…”直接打开那张卡片（并滚到它）：`packages/mac/src/plans/plan-ask-model.ts`、`packages/mac/src/plans/PlanChat.tsx`、`packages/mac/src/plans/PlanDetails.tsx`、`packages/mac/src/plans/PlanOutline.tsx`
 - 计划与 worktree 的原生 sheet（`lib/native-sheet.ts`）：`packages/mac/src/plans/PlanSheets.tsx`（如何运行，`AUTONOMY_ICON` 导出给新建计划用）、`packages/mac/src/dialogs/native/WorkSheets.tsx`（Fork）
 - 原生控件的 `size`（`docs/mac-controls.md`，与「原生控件」一节同一规范，这几个文件只有这个分支还在改）：`packages/mac/src/tasks/parts.tsx`、`packages/mac/src/views/ProjectHome.tsx`
 

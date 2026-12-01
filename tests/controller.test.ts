@@ -322,7 +322,8 @@ describe('WorkspaceController', () => {
     expect(readFileSync(path.join(fork.path, '.beluga', 'scratch', 'shot.png'), 'utf8')).toBe('png');
     const lines = store.getState().log.filter((l) => l.channel === `ws:${fork.id}` && l.type === 'system').map((l) => (l.type === 'system' ? l.text : ''));
     expect(lines.filter((t) => t === 'said before the fork')).toHaveLength(1); // shown early, not twice once loaded
-    expect(lines.at(-1)).toMatch(/^Forked from “source” with its commits, uncommitted changes, Scratch and conversation/);
+    // Said once, wherever the loaded conversation lands next to it (on a slow runner it can land after).
+    expect(lines.filter((t) => /^Forked from “source” with its commits, uncommitted changes, Scratch and conversation/.test(t))).toHaveLength(1);
 
     // It can't be made: the row and its page go again, and the toast says why.
     const failing = ctl.fork('missing', 'ghost');
@@ -461,6 +462,33 @@ describe('WorkspaceController', () => {
     expect(asked).toEqual([{ prompt: 'Explain this repo', channel: `ws:${chat.id}` }]);
     expect(askedInPlan).toEqual([plan === true]);
     expect(store.getState().planMode[`ws:${chat.id}`] === true).toBe(plan === true);
+  });
+
+  it('a new chat’s page goes back to Settings’ mode once the chat is made, and its model and effort are that chat’s alone', async () => {
+    store.dispatch({ type: 'plan_mode', channel: 'draft', on: true });
+    const args = API['workspaces.startChat'].args.parse(['chats', 'Explain this repo', repo, { plan: true, model: 'opus', effort: 'max' }]);
+    await HANDLERS['workspaces.startChat']({ workspaces: ctl } as Session, ...args);
+    const chat = store.getState().projects.find((p) => p.id === 'chats')!.workspaces[0]!;
+    // This chat plans first; the next new one starts in Act, as Settings says.
+    expect(store.getState().planMode[`ws:${chat.id}`]).toBe(true);
+    expect(store.getState().planMode.draft).toBeUndefined();
+    const made = store.getState().projects.find((p) => p.id === "chats")!.workspaces.find((w) => w.id === chat.id)!;
+    expect({ model: made.model, effort: made.effort }).toEqual({ model: 'opus', effort: 'max' });
+    expect(store.getState().prefs.model).toBeUndefined();
+    expect(store.getState().prefs.effort).toBeUndefined();
+  });
+
+  it('a new worktree’s page goes back to Plan First when Settings starts new work there', async () => {
+    store.dispatch({ type: 'prefs', prefs: { startMode: 'plan' } });
+    const args = API['workspaces.startWorktree'].args.parse([projectId(), 'Fix the login', { name: 'login' }]);
+    const id = await HANDLERS['workspaces.startWorktree']({ workspaces: ctl } as Session, ...args);
+    // Picked Act for this one: it acts, and the page plans first again for the next.
+    expect(store.getState().planMode[`ws:${id}`]).toBeUndefined();
+    expect(store.getState().planMode.draft).toBe(true);
+    // One made by a tool or the phone (quiet) leaves the page as it is.
+    store.dispatch({ type: 'plan_mode', channel: 'draft', on: false });
+    await ctl.startWorktree(projectId(), '', async () => 'w', { name: 'quiet-one', quiet: true });
+    expect(store.getState().planMode.draft).toBeUndefined();
   });
 
   it('starts a worktree as a plan’s home with Plan with Tasks: the draft plan is there before its agent hears the first message', async () => {
@@ -657,5 +685,34 @@ describe('WorkspaceController', () => {
     const chats = store.getState().projects.find((p) => p.root)!.workspaces.filter((w) => w.kind === 'chat');
     expect(chats.map((w) => w.name).sort()).toEqual(['first question', 'second question']);
     expect(ctl.place(`ws:${a!.id}`)?.cwd).toBe(repo);
+  });
+});
+
+describe('turns in the main folder (BLG-1068)', () => {
+  it('starts a task there instead of a worktree, its message going to its agent when it gets the main folder', async () => {
+    ctl.manager.setCopy(projectId(), 'turns');
+    const first = await ctl.startWorktree(projectId(), 'add jumping', async () => 'add-jumping', { name: 'jump' });
+    expect(first).toMatchObject({ kind: 'chat', path: repo, branch: 'beluga/jump', turnAt: 'holding' });
+    expect(sh(repo, 'rev-parse', '--abbrev-ref', 'HEAD').trim()).toBe('beluga/jump');
+    await waitFor(() => asked.some((a) => a.channel === `ws:${first!.id}` && a.prompt === 'add jumping'), 4000);
+
+    // A second waits: its message is held until it gets the main folder.
+    const second = await ctl.startWorktree(projectId(), 'add swimming', async () => 'add-swimming', { name: 'swim' });
+    expect(second).toMatchObject({ turnAt: 1, askOnly: true });
+    expect(toasts.at(-1)).toBe('swim waits for the main folder: jump has it');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(asked.some((a) => a.channel === `ws:${second!.id}`)).toBe(false);
+    // What's written to it meanwhile waits too.
+    expect(ctl.holdAsk(`ws:${second!.id}`, { go: () => void asked.push({ prompt: 'later', channel: `ws:${second!.id}` }), drop: () => undefined })).toBe(true);
+
+    expect(await ctl.takeTurn(second!.id)).toBe(true);
+    expect(sh(repo, 'rev-parse', '--abbrev-ref', 'HEAD').trim()).toBe('beluga/swim');
+    await waitFor(() => asked.filter((a) => a.channel === `ws:${second!.id}`).map((a) => a.prompt).join(',') === 'add swimming,later', 4000);
+    expect(ctl.manager.find(first!.id)?.turnAt).toBe(1);
+
+    // Swim gives it back: the main folder is yours, both wait.
+    expect(await ctl.giveTurnBack(second!.id)).toBe(true);
+    expect(sh(repo, 'rev-parse', '--abbrev-ref', 'HEAD').trim()).toBe('main');
+    expect(ctl.holdAsk(`ws:${first!.id}`, { go: () => undefined, drop: () => undefined })).toBe(true);
   });
 });
