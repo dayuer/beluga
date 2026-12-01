@@ -403,8 +403,8 @@ export function between(from: readonly Point[], to: readonly Point[], k: number)
 export type Folds = Readonly<Record<string, Readonly<Record<string, boolean>>>>;
 export const FOLDS_KEY = 'beluga.plan.folds.v1';
 
-/** A milestone is folded when you folded it (or opened it); else as `byDefault` says. */
-export const isFolded = (folds: Folds, planId: string, milestoneId: string, byDefault: boolean): boolean => folds[planId]?.[milestoneId] ?? byDefault;
+/** A milestone is folded when you folded it; else when it's passed (passed ones fold themselves). */
+export const isFolded = (folds: Folds, planId: string, milestoneId: string, passed: boolean): boolean => folds[planId]?.[milestoneId] ?? passed;
 
 export const withFold = (folds: Folds, planId: string, milestoneId: string, folded: boolean): Folds => ({ ...folds, [planId]: { ...folds[planId], [milestoneId]: folded } });
 
