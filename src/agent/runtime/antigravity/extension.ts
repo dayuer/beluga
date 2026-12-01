@@ -24,9 +24,8 @@ export interface AgyExtensionOptions {
 /**
  * What Antigravity does past ACP, for the core: its instructions in its system prompt (`_meta`), its
  * thinking levels, its tools' names, its own notes, its ask_question, /compact, its failures in its
- * own words, what its looks leave behind, and its sign-in (sign-in.ts): on your Google account it's
- * for you at it alone; on an API key, a folder of its own. Its quota isn't read: only its internal
- * APIs have it, and Google said reading them can get an account flagged.
+ * own words, its quota (its own /usage, headless), what its looks leave behind, and its sign-in
+ * (sign-in.ts): on your Google account it's yours to drive alone; on an API key, a folder of its own.
  */
 export function antigravityExtension(opts: AgyExtensionOptions = {}): AcpExtension {
   const api = opts.signIn === 'api-key';

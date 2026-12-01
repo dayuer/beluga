@@ -50,7 +50,7 @@ Antigravity's extension:
 | `questions` | Its own question tool, asked as Beluga's card | `ask_question` |
 | `compact` | `/compact` as its own command | Yes |
 | `declinedNote`, `failure` | Its words after a declined step; a failure in its words | Its quota's words |
-| `quota` | Your plan's quota, for the usage tab | From its language server |
+| `quota` | Your plan's quota, for the usage tab | Its own `/usage`, headless |
 | `tidy`, `dropSession`, `afterLook` | What it leaves behind | Its conversations and logs |
 | `launch` | Flags it starts with, made ready first; a version that doesn't know one starts without them | A Gemini folder without your global rules (`--gemini-dir`) |
 

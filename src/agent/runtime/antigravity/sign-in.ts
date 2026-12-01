@@ -13,7 +13,7 @@ import { GLOBAL_RULES, agyGeminiHome, mirrorFolder } from './rules-free.js';
  *   (~/.beluga/agy-api). The Gemini API's terms let an app drive it. Its key is GEMINI_API_KEY in Settings › Environment (your own variables), and it
  *   never falls back to your Google account: without a key it says so.
  *
- * Neither reads Antigravity's internal APIs (its quota): Google said that can get an account flagged.
+ * Both take their quota from `agy`'s own /usage, headless (quota.ts).
  */
 export type AgySignIn = 'google' | 'api-key';
 

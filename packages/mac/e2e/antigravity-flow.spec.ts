@@ -25,7 +25,10 @@ test('start a worktree on Antigravity, approve a command, answer its question, s
   await settings.getByRole('button', { name: 'Agent', exact: true }).click();
   await expect(settings.getByTestId('settings-agent-antigravity')).toHaveCount(0);
   await expect(settings.getByTestId('acp-agent-antigravity')).toContainText('Ready', { timeout: 15_000 });
-  if (shots) await page.screenshot({ path: `${shots}/antigravity-01-settings-agent.png` });
+  if (shots) {
+    await settings.getByTestId('acp-agent-antigravity').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${shots}/antigravity-01-settings-agent.png` });
+  }
   const ask = settings.getByRole('switch', { name: 'Self approval' });
   if ((await ask.getAttribute('aria-checked')) !== 'true') await ask.click();
   await expect(ask).toHaveAttribute('aria-checked', 'true');
@@ -83,7 +86,6 @@ test('start a worktree on Antigravity, approve a command, answer its question, s
   await expect(card.getByRole('meter', { name: 'Gemini Models 5-hour: 25% used' })).toBeVisible();
   await expect(card.getByRole('meter', { name: 'Gemini Models Weekly: 8% used' })).toBeVisible();
   await expect(card.getByRole('meter', { name: 'Claude and GPT models Weekly: 0% used' })).toBeVisible();
-  await expect(card.getByText('AI Ultra')).toBeVisible();
   if (shots) {
     await card.scrollIntoViewIfNeeded();
     await card.screenshot({ path: `${shots}/antigravity-06-usage-card.png` });
