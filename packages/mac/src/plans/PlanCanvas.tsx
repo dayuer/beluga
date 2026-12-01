@@ -11,7 +11,7 @@ import { useSharpZoom } from '../components/graph/sharp-zoom.js';
 import { breath, turn, useLive } from '../lib/live-motion.js';
 import { MILESTONE_STATE, type MilestoneJoin, type PlanGraphShape, TASK_STATE, changeMarks, gateId, graphShape, groupId, lockWords, milestoneJoin, milestoneLink, milestoneNowWords, startingMilestones, taskNodeId, taskWords } from './plans-model.js';
 import { FOLDS_KEY, type Folds, MILESTONE, type MilestoneFrame, PLAN_GAPS, arrowHead, isFolded, joinAt, labelAt, milestoneAnchors, milestoneFrame, milestoneHeadWidth, milestoneRoute, placeMilestones, readFolds, withFold } from './plan-layout.js';
-import { MAP, type MapColumn, type MapLayout, type Round, mapLayout } from './map-model.js';
+import { type MapColumn, type MapLayout, type TreeNode, mapLayout } from './map-model.js';
 import { measureText } from './measure-text.js';
 import { useCardClock, useCheckerChat, useClock, usePlanActions } from './use-plans.js';
 import { useGlide } from './use-glide.js';
@@ -35,7 +35,7 @@ import { t as tr } from '../i18n/index.js';
 /** Empty room left around the plan when it's framed: above it the view switch sits over the canvas. */
 const MARGIN = { top: 48, side: 24 };
 /** Opened, the plan is framed whole when it reads at this zoom; smaller, its current milestones are. */
-const READABLE = 0.55;
+const READABLE = 0.8;
 /** The least the canvas zooms to (ReactFlow's minZoom). */
 const MIN_ZOOM = 0.2;
 
@@ -79,6 +79,10 @@ interface GateData extends Record<string, unknown> {
 /** A milestone's tasks as bands of columns (map-model.ts). */
 interface MapData extends Record<string, unknown> {
   readonly layout: MapLayout;
+  /** The milestone's title: the root of its map. */
+  readonly title: string;
+  /** Open or fold a branch (a node's id). */
+  readonly onToggle: (id: string, open: boolean) => void;
   readonly keys: ReadonlyMap<string, string>;
   readonly marks: ReadonlyMap<string, 'added' | 'changed'>;
   readonly selected?: string;
@@ -157,6 +161,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
   useSharpZoom();
   const shape = useMemo(() => graphShape(view.plan), [view.plan]);
   const [folds, setFolds] = useState<Folds>(loadFolds);
+  const [treeOpen, setTreeOpen] = useState<Record<string, boolean>>({});
   const framed = useRef(false);
   const marks = useMemo(() => changeMarks(view.plan), [view.plan]);
   const planId = view.plan.id;
@@ -199,7 +204,8 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
     [view],
   );
   // Each milestone's tasks as a map: its size is plain sums (map-model.ts), so the box around it needs no layout engine.
-  const maps = useMemo(() => new Map(view.milestones.map((m) => [m.milestone.id, mapLayout(m.tasks)] as const)), [view]);
+  const maps = useMemo(() => new Map(view.milestones.map((m) => [m.milestone.id, mapLayout(m.tasks, { open: (nid) => treeOpen[`${m.milestone.id}/${nid}`] })] as const)), [view, treeOpen]);
+  const onToggleTree = useCallback((milestoneId: string, nodeId: string, open: boolean) => setTreeOpen((now) => ({ ...now, [`${milestoneId}/${nodeId}`]: open })), []);
   const inner = useMemo<Inner>(() => {
     const top = MILESTONE.head + 8;
     const outs = new Map<string, ElkOutput>();
@@ -307,7 +313,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
       const hidden = away ? { className: c.foldedAway, selectable: false, focusable: false, domAttributes: { 'aria-hidden': true } } : {};
       const map = maps.get(id);
       const at = laid.places.get(mapId(id));
-      if (map && at && map.bands.length) {
+      if (map && at && map.nodes.length) {
         out.push({
           id: mapId(id),
           type: 'map',
@@ -318,7 +324,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
           measured: { width: at.width, height: at.height },
           draggable: false,
           ...hidden,
-          data: { layout: map, keys, marks, ...(selected ? { selected } : {}), linked, startable, onSelect, onStart, quietAgent: quietAgents },
+          data: { layout: map, title: m.milestone.title, onToggle: (nid: string, open: boolean) => onToggleTree(id, nid, open), keys, marks, ...(selected ? { selected } : {}), linked, startable, onSelect, onStart, quietAgent: quietAgents },
         });
       }
       const gate = laid.places.get(gateId(id));
@@ -327,7 +333,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
       }
     }
     return out;
-  }, [laid, view, byMs, folded, keys, marks, selected, linked, startable, onStart, onFold, starting, quietAgents, maps, onSelect]);
+  }, [laid, view, byMs, folded, keys, marks, selected, linked, startable, onStart, onFold, starting, quietAgents, maps, onSelect, onToggleTree]);
 
   const edges = useMemo<PlanEdge[]>(() => {
     if (!laid) return [];
@@ -385,7 +391,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
   // Framed once laid out: the whole plan if it reads, else the milestones being worked on (else the current one).
   const wrap = useRef<HTMLDivElement>(null);
   /** The viewport that shows these milestones as large as fits (never past 1:1), from the top, centred across. */
-  const framing = (ids: readonly string[], least = 0): { x: number; y: number; zoom: number } | undefined => {
+  const framing = (ids: readonly string[], least = 0, byWidth = false): { x: number; y: number; zoom: number } | undefined => {
     const box = wrap.current;
     const groups = ids.map((id) => laid?.places.get(groupId(id))).filter((g): g is Placed => !!g);
     if (!box || !groups.length) return undefined;
@@ -393,7 +399,8 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
     const y0 = Math.min(...groups.map((g) => g.y));
     const width = Math.max(...groups.map((g) => g.x + g.width)) - x0;
     const height = Math.max(...groups.map((g) => g.y + g.height)) - y0;
-    const fitted = Math.min(1, (box.clientWidth - 2 * MARGIN.side) / width, (box.clientHeight - MARGIN.top - MARGIN.side) / height);
+    // byWidth: a milestone taller than the screen is read by scrolling down it, so only its width has to fit.
+    const fitted = Math.min(1, (box.clientWidth - 2 * MARGIN.side) / width, byWidth ? Infinity : (box.clientHeight - MARGIN.top - MARGIN.side) / height);
     if (fitted < least) return undefined;
     // The canvas never zooms past its minimum (minZoom): a plan wider than that at it starts at its left edge, not cut off on both sides.
     const zoom = Math.max(MIN_ZOOM, fitted);
@@ -412,7 +419,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
       const at =
         framing(shape.milestones.map((m) => m.id), READABLE) ??
         framing(open, READABLE) ??
-        framing(view.current ? [view.current.milestone.id] : open.slice(0, 1)) ??
+        framing(view.current ? [view.current.milestone.id] : open.slice(0, 1), 0, true) ??
         framing(shape.milestones.map((m) => m.id));
       if (at) void flow.setViewport(at, { duration: 0 });
     });
@@ -426,7 +433,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
     const opened = [...before].filter((id) => !folded.has(id));
     if (!opened.length) return;
     requestAnimationFrame(() => {
-      const at = framing(opened);
+      const at = framing(opened, 0, true);
       if (at) void flow.setViewport(at, { duration: 320 });
     });
   }, [folded]);
@@ -532,16 +539,17 @@ function TaskCard({ data }: { readonly data: TaskData }) {
   );
 }
 
-const ROUND_WORDS: Readonly<Record<Round, string>> = { base: 'First pass', fix: 'Gate fixes', redo: 'Redo' };
-
-/** A column's count line: how many, how many done, how many in review. */
-function columnSub(col: MapColumn): string {
-  const noun = col.kind === 'group' ? (col.count === 1 ? 'sub-task' : 'sub-tasks') : col.kind === 'chain' ? (col.count === 1 ? 'step' : 'steps') : col.count === 1 ? 'task' : 'tasks';
-  return [`${col.count} ${tr(noun)}`, `${col.done} ${tr('done')}`, ...(col.review ? [`${col.review} ${tr('in review')}`] : [])].join(' · ');
+/** A group's count line: how many, how many done, how many in review. */
+function groupSub(col: MapColumn): string {
+  const noun = col.kind === 'group' ? (col.count === 1 ? 'sub-task' : 'sub-tasks') : col.count === 1 ? 'task' : 'tasks';
+  return [`${col.count} ${tr(noun)}`, ...(col.done ? [`${col.done} ${tr('done')}`] : []), ...(col.review ? [`${col.review} ${tr('in review')}`] : [])].join(' · ');
 }
 
-/** One task in a column: a slim row, its icon saying how it's doing, or its full card when it's at work. */
-function MapRowView({ row, data }: { readonly row: MapColumn['rows'][number]; readonly data: MapData }) {
+const place = (n: TreeNode) => ({ left: n.x, top: n.y, width: n.w, height: n.h });
+
+/** A task: a slim row, its icon saying how it's doing, or its full card when it's at work. */
+function MapLeaf({ n, data }: { readonly n: TreeNode; readonly data: MapData }) {
+  const row = n.row!;
   const t = row.task;
   const id = t.task.id;
   const key = data.keys.get(id);
@@ -551,7 +559,8 @@ function MapRowView({ row, data }: { readonly row: MapColumn['rows'][number]; re
     const card: TaskData = { view: t, ...(key ? { key } : {}), ...(mark ? { mark } : {}), canStart: data.startable.has(id), onStart: data.onStart, selected: picked, linked: data.linked.has(taskNodeId(id)), ...(data.quietAgent ? { quietAgent: true } : {}) };
     return (
       <div
-        className={cx(p.mapCard, 'nodrag', 'nopan')}
+        className={cx(p.mapNode, p.mapCard, 'nodrag', 'nopan')}
+        style={place(n)}
         data-task={id}
         onClick={(e) => {
           e.stopPropagation();
@@ -563,11 +572,11 @@ function MapRowView({ row, data }: { readonly row: MapColumn['rows'][number]; re
     );
   }
   return (
-    <div className={p.mapRow} data-task={id} data-chain={row.chain ? 'true' : undefined} data-selected={picked ? 'true' : undefined} data-linked={data.linked.has(taskNodeId(id)) ? 'true' : undefined} data-state={t.state}>
+    <div className={cx(p.mapNode, p.mapRow)} style={place(n)} data-task={id} data-selected={picked ? 'true' : undefined} data-linked={data.linked.has(taskNodeId(id)) ? 'true' : undefined} data-state={t.state}>
       <button
         type="button"
         className={cx(p.mapRowMain, 'nodrag', 'nopan')}
-        title={t.task.title}
+        title={`${key ?? id} · ${t.task.title}`}
         aria-label={`${t.task.title}, ${tr(TASK_STATE[t.state].label)}`}
         onClick={(e) => {
           e.stopPropagation();
@@ -575,7 +584,6 @@ function MapRowView({ row, data }: { readonly row: MapColumn['rows'][number]; re
         }}
       >
         <TaskStateIcon state={t.state} size={12} />
-        <span className={p.taskKey}>{key ?? id}</span>
         <span className={p.mapRowTitle}>{row.title}</span>
         {mark ? <span className={p.markChip}>{tr(mark === 'added' ? 'New' : 'Changed')}</span> : null}
       </button>
@@ -597,65 +605,80 @@ function MapRowView({ row, data }: { readonly row: MapColumn['rows'][number]; re
   );
 }
 
-/** A column: its head (a parent task, a chain's name, or "Standalone"), then a row per task. */
-function MapColumnView({ col, data }: { readonly col: MapColumn; readonly data: MapData }) {
+/** The map's nodes: the milestone, its groups (a branch to open or fold), and the leaves. */
+function MapTreeNode({ n, data }: { readonly n: TreeNode; readonly data: MapData }) {
+  if (n.kind === 'leaf') return <MapLeaf n={n} data={data} />;
+  const toggle = (e: { stopPropagation: () => void }): void => {
+    e.stopPropagation();
+    data.onToggle(n.id, !n.open);
+  };
+  if (n.kind === 'root') {
+    const c = data.layout.counts;
+    const sub = [`${c.done} ${tr('done')}`, `${c.review} ${tr('in review')}`, ...(c.working ? [`${c.working} ${tr('Working')}`] : []), ...(c.waiting ? [`${c.waiting} ${tr('Waiting')}`] : [])];
+    return (
+      <div className={cx(p.mapNode, p.mapRoot)} style={place(n)} data-live={n.live ? 'true' : undefined}>
+        <span className={p.mapRootTitle} title={data.title}>
+          {data.title}
+        </span>
+        <span className={p.mapRootSub}>
+          {sub.map((x) => (
+            <span key={x}>{x}</span>
+          ))}
+        </span>
+      </div>
+    );
+  }
+  const col = n.col!;
   const head = col.head;
-  const name = col.kind === 'loose' ? tr('Standalone') : col.title || tr('In order');
+  // A group with a task of its own is named by it (to its colon); another by the numbering its tasks share.
+  const title = head ? head.task.title.split(/[：:]/)[0]! : col.key;
+  const picked = head ? data.selected === head.task.id : false;
   return (
-    <div className={p.mapCol} style={{ width: MAP.colW }}>
-      {head ? (
-        <button
-          type="button"
-          className={cx(p.mapColHead, p.mapColHeadTask, 'nodrag', 'nopan')}
-          data-task={head.task.id}
-          data-linked={data.linked.has(taskNodeId(head.task.id)) ? 'true' : undefined}
-          aria-label={`${head.task.title}, ${tr(TASK_STATE[head.state].label)}`}
-          data-selected={data.selected === head.task.id ? 'true' : undefined}
-          title={head.task.title}
-          onClick={(e) => {
-            e.stopPropagation();
-            data.onSelect(head.task.id);
-          }}
-        >
-          <span className={p.mapColTop}>
-            <TaskStateIcon state={head.state} size={12} />
-            <span className={p.taskKey}>{data.keys.get(head.task.id) ?? head.task.id}</span>
-            <span className={p.mapColTitle}>{head.task.title}</span>
-          </span>
-          <span className={p.mapColSub}>{columnSub(col)}</span>
-        </button>
-      ) : (
-        <div className={p.mapColHead}>
-          <span className={p.mapColTitle}>{name}</span>
-          <span className={p.mapColSub}>{columnSub(col)}</span>
-        </div>
-      )}
-      {col.rows.map((row) => (
-        <MapRowView key={row.task.task.id} row={row} data={data} />
-      ))}
+    <div
+      className={cx(p.mapNode, p.mapGroup)}
+      style={place(n)}
+      data-task={head?.task.id}
+      data-live={n.live ? 'true' : undefined}
+      data-selected={picked ? 'true' : undefined}
+      data-linked={head && data.linked.has(taskNodeId(head.task.id)) ? 'true' : undefined}
+    >
+      <button
+        type="button"
+        className={cx(p.mapGroupMain, 'nodrag', 'nopan')}
+        title={head ? `${data.keys.get(head.task.id) ?? head.task.id} · ${head.task.title}` : title}
+        aria-label={head ? `${head.task.title}, ${tr(TASK_STATE[head.state].label)}` : title}
+        onClick={(e) => {
+          if (!head) return toggle(e);
+          e.stopPropagation();
+          data.onSelect(head.task.id);
+        }}
+      >
+        <span className={p.mapGroupTop}>
+          {head ? <TaskStateIcon state={head.state} size={12} /> : null}
+          <span className={p.mapGroupTitle}>{title}</span>
+        </span>
+        <span className={p.mapGroupSub}>{groupSub(col)}</span>
+      </button>
+      <button type="button" className={cx(p.mapGroupToggle, 'nodrag', 'nopan')} aria-label={tr(n.open ? 'Fold' : 'Open')} aria-expanded={n.open} onClick={toggle}>
+        <Icon name={n.open ? 'chevronDown' : 'chevronRight'} size={10} />
+      </button>
     </div>
   );
 }
 
-/** A milestone's tasks as bands of columns (map-model.ts): one band a round of work when there's more than one. */
+/** A milestone's tasks as a mind map (map-model.ts): from the milestone at the left, branch by branch to each task. */
 const MapNode = memo(function MapNode({ data }: NodeProps<Node<MapData, 'map'>>) {
   const { layout } = data;
   return (
     <div className={p.map} style={{ width: layout.width, height: layout.height }}>
-      {layout.bands.map((band) => (
-        <section key={band.round} className={p.mapBand} data-live={band.live ? 'true' : undefined} style={{ height: band.height }}>
-          {layout.headed ? (
-            <div className={p.mapBandHead} style={{ height: MAP.bandHead }}>
-              <span>{tr(ROUND_WORDS[band.round])}</span>
-              <span className={p.mapBandCount}>{band.count}</span>
-            </div>
-          ) : null}
-          <div className={p.mapCols}>
-            {band.columns.map((col) => (
-              <MapColumnView key={col.id} col={col} data={data} />
-            ))}
-          </div>
-        </section>
+      <svg className={p.mapLinks} width={layout.width} height={layout.height} aria-hidden="true">
+        {layout.links.map((l) => {
+          const mid = (l.x1 + l.x2) / 2;
+          return <path key={l.id} d={`M${l.x1} ${l.y1} C${mid} ${l.y1} ${mid} ${l.y2} ${l.x2} ${l.y2}`} data-live={l.live ? 'true' : undefined} />;
+        })}
+      </svg>
+      {layout.nodes.map((n) => (
+        <MapTreeNode key={n.id} n={n} data={data} />
       ))}
     </div>
   );

@@ -2368,106 +2368,132 @@ textarea.goalBox {
   }
 }
 
-/* A milestone's tasks as a map (MapNode in PlanCanvas.tsx; sizes in map-model.ts): bands of columns, a row a task. */
+/* A milestone's tasks as a mind map (MapNode in PlanCanvas.tsx; places in map-model.ts). */
 .map {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  position: relative;
 }
-.mapBand {
+.mapLinks {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.mapLinks path {
+  fill: none;
+  stroke: var(--hairline-strong);
+  stroke-width: 1.25;
+}
+.mapLinks path[data-live='true'] {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.mapNode {
+  position: absolute;
   box-sizing: border-box;
+}
+.mapRoot {
   display: flex;
   flex-direction: column;
-  padding: 12px;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 10px;
   border-radius: 12px;
   background: var(--bg-raised);
-  box-shadow: 0 0 0 1px var(--hairline);
+  box-shadow: 0 0 0 1px var(--hairline-strong);
 }
-.mapBand[data-live='true'] {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--hairline-strong));
+.mapRoot[data-live='true'] {
+  box-shadow: 0 0 0 1.5px var(--accent);
 }
-.mapBandHead {
-  box-sizing: border-box;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
+.mapRootTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12.5px;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--text);
 }
-.mapBand[data-live='true'] .mapBandHead {
-  color: var(--accent);
-}
-.mapBandCount {
-  font-weight: 400;
-  color: var(--text-3);
-}
-.mapCols {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px;
-}
-.mapCol {
-  flex: none;
+.mapRootSub {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-3);
 }
-.mapColHead {
-  box-sizing: border-box;
-  height: 46px;
-  overflow: hidden;
+.mapGroup {
+  display: flex;
+  align-items: stretch;
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--hairline-strong);
+}
+.mapGroup[data-live='true'] {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.mapGroup[data-selected='true'] {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.mapGroupMain {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 2px;
-  padding: 0 8px;
+  padding: 0 4px 0 8px;
   border: 0;
-  border-radius: 8px;
-  background: var(--bg);
-  box-shadow: 0 0 0 1px var(--hairline-strong);
+  border-radius: 8px 0 0 8px;
+  background: none;
   font: inherit;
   color: inherit;
   text-align: left;
-}
-.mapColHeadTask {
   cursor: var(--press-cursor);
 }
-.mapColHeadTask:hover {
+.mapGroupMain:hover {
   background: var(--bg-hover);
 }
-.mapColHead[data-selected='true'] {
-  box-shadow: 0 0 0 1.5px var(--accent);
-}
-.mapColTop {
+.mapGroupTop {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   min-width: 0;
 }
-.mapColTitle {
+.mapGroupTitle {
   flex: 1;
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--text);
 }
-.mapColSub {
+.mapGroupSub {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 11px;
   color: var(--text-3);
 }
-.mapRow {
-  position: relative;
+.mapGroupToggle {
   flex: none;
-  height: 24px;
+  width: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0 8px 8px 0;
+  background: none;
+  color: var(--text-3);
+  cursor: var(--press-cursor);
+}
+.mapGroupToggle:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.mapRow {
   display: flex;
   align-items: center;
   border-radius: 6px;
@@ -2479,16 +2505,6 @@ textarea.goalBox {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
 }
-/* A task that waits on the one above: a line joins their icons. */
-.mapRow[data-chain='true']::before {
-  content: '';
-  position: absolute;
-  left: 10px;
-  top: -6px;
-  width: 1px;
-  height: 6px;
-  background: var(--hairline-strong);
-}
 .mapRowMain {
   flex: 1;
   min-width: 0;
@@ -2496,7 +2512,7 @@ textarea.goalBox {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 4px;
+  padding: 0 6px;
   border: 0;
   background: none;
   font: inherit;
@@ -2535,6 +2551,6 @@ textarea.goalBox {
 }
 /* The task you picked waits on this one, or it on yours, in another milestone. */
 .mapRow[data-linked='true'],
-.mapColHead[data-linked='true'] {
+.mapGroup[data-linked='true'] {
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent);
 }

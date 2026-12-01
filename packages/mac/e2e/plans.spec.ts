@@ -25,7 +25,7 @@ test('the demo’s plan: milestones as a living graph, a task’s details, the o
   await expect(page.getByRole('textbox', { name: 'Plan name' })).toHaveValue('Card checkout for launch');
   await expect(main(page).locator('[data-ready="true"]')).toBeVisible({ timeout: 20_000 });
   // The first milestone passed; the second runs; a task waits on another.
-  await expect(main(page).locator('.react-flow__node').filter({ hasText: 'Test-mode foundations' })).toContainText('Passed');
+  await expect(main(page).locator('.react-flow__node-milestone').filter({ hasText: 'Test-mode foundations' })).toContainText('Passed');
   const receipts = main(page).locator('[data-task]').filter({ hasText: 'Receipt emails sent once' });
   await expect(receipts).toHaveAttribute('data-state', 'blocked');
   // Each milestone ends in its criteria, and a line runs from them to the milestones that wait on it (KLD-63).
@@ -83,6 +83,8 @@ test('a milestone’s checker, off the sidebar, opens from its details and its �
   await page.goto('/');
   await sidebar(page).getByRole('button', { name: 'Card checkout for launch', exact: true }).click();
   await expect(main(page).locator('[data-ready="true"]')).toBeVisible({ timeout: 20_000 });
+  // It opens on the current milestone, large enough to read: the passed one beside it is a click away.
+  await main(page).getByRole('button', { name: 'Fit to View' }).click();
   // Its checker's chat is folded into the plan: never a row of its own in the sidebar.
   await expect(sidebar(page).getByText('Check: Test-mode foundations')).toHaveCount(0);
   // Passed, it's folded: unfolded first, then its criteria open its details.
@@ -104,6 +106,8 @@ test('a milestone’s checker, off the sidebar, opens from its details and its �
   // Its gate's state on the canvas opens it too.
   await page.goto('/');
   await sidebar(page).getByRole('button', { name: 'Card checkout for launch', exact: true }).click();
+  await expect(main(page).locator('[data-ready="true"]')).toBeVisible({ timeout: 20_000 });
+  await main(page).getByRole('button', { name: 'Fit to View' }).click();
   await main(page).locator('[data-criteria="foundations"]').getByRole('button', { name: 'Passed: Open the Check' }).click();
   await expect(main(page)).toContainText('Both pass criteria hold', { timeout: 15_000 });
   // The outline's ••• menu has it too.
