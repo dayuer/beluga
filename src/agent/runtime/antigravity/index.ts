@@ -18,8 +18,7 @@ export const ANTIGRAVITY_CAPABILITIES: RuntimeCapabilities = {
   hasPlanMode: true,
   hasSubagents: false,
   hasBackgroundAgents: false,
-  // Tokens per turn and the context meter. Not its quota: only its internal APIs have it, and
-  // Google said reading them can get an account flagged (quota.ts stays for when ACP says it).
+  // Tokens per turn and the context meter; its quota comes from its own /usage (quota.ts).
   hasUsage: true,
   // session/load; it can't branch a conversation.
   canResume: true,

@@ -2,8 +2,7 @@
  * Antigravity runs on your Google account, the one `agy` in Terminal signs in to. In this fork it's
  * one of "Your agents", run as any agent once you've picked it (plans and Sentinels too); Google's
  * own words on its forum ask that an app not drive a personal account on its own: that's yours to
- * weigh. It never reads Antigravity's internal APIs (its quota): Google said that can get an account
- * flagged.
+ * weigh. Its quota comes from `agy`'s own /usage, headless (quota.ts).
  */
 
 /** Variables that pick how agy signs in: never inherited, so a key in your shell doesn't change which account a run uses. */

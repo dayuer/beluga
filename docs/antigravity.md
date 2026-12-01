@@ -18,7 +18,7 @@ A Mac that ran Antigravity before it became an ACP agent (it was your agent, a p
 
 Antigravity runs on your Google account, the one `agy` in Terminal signs in to. A variable in your shell (`GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT`…) never changes that. Once you pick it, Beluga runs it as any agent: your messages, a plan's parts, tasks, Sentinels, Continue, other agents' requests. Beluga doesn't stop or warn. Google's own answers on its forum ask that an app not drive a personal account on its own (an outer harness, automated loops); whether to use it that way is yours to weigh.
 
-Beluga doesn't read Antigravity's quota: only its internal APIs have it, and Google said calling them can get an account flagged. The Usage tab shows the tokens of each turn.
+What's left of the quota comes from Antigravity's own `/usage`, run headless (the Usage tab shows it per group of models, and the tokens of each turn).
 
 To list your models and see that agy is signed in, Beluga opens a session with it now and then, as `agy` itself does when it starts: no message is sent, so nothing reaches the model.
 
@@ -41,7 +41,7 @@ A model Google retires leaves the list on its own: Beluga asks Antigravity each 
 - **Compact**, picking up a conversation later, and handing a conversation to another agent.
 - Pictures in a message.
 - Beluga's instructions go into Antigravity's own system prompt, so your rules and its own stay as they are.
-- Usage: tokens for each turn, and the context meter. Not its quota (see above). Each look Beluga takes leaves nothing behind: its conversation and its log go once it has stopped, and Beluga clears what earlier ones left (journals of gone conversations, its `acp-server` logs older than a week). Antigravity's own CLI logs stay.
+- Usage: tokens for each turn, and the context meter. What's left of your Antigravity quota has its own card on the Usage tab, as Antigravity's own quota panel shows it: for each group of models (Gemini Models; Claude and GPT models), the 5-hour limit and the weekly one, each with when it refills. ACP doesn't say it, so every 10 minutes Beluga runs Antigravity's own `/usage` command headless (`agy -p /usage --output-format json`): it sends no message and opens no conversation, so it uses none of your quota. Beluga also clears what its looks at Antigravity leave (journals of gone conversations, its `acp-server` logs older than a week). Antigravity's own CLI logs stay.
 
 ## What's different
 
@@ -60,6 +60,41 @@ A model Google retires leaves the list on its own: Beluga asks Antigravity each 
 - **MCP calls are judged as the tool they call.** Its `call_mcp_tool` names a server and a tool: Beluga judges and shows it as that tool (`mcp__<server>__<tool>`, or Beluga's own by its name), the way your Claude's MCP calls are.
 - **Comparing a screen with its design.** It's told to take the design page's screenshot in a browser (chrome-devtools-mcp, or a headless browser from a command), the app's with the simulator's own tool, and look at both PNGs before it says they match; and that a server a request names but it doesn't have (claude_design) isn't one to guess at.
 - **Deleting a chat** deletes Antigravity's own record of it too (its conversation file and notes in `~/.gemini/antigravity-cli`).
+
+## Google's terms
+
+[Google Antigravity's terms](https://antigravity.google/terms/) (§6, as read on 1 December 2026; the page has no date) say how other software may use Antigravity.
+
+It may not:
+
+- use Antigravity's credentials or OAuth tokens in third-party software, tools or services, outside Antigravity's own runtime (§6a);
+- modify or bypass the Antigravity runtime, or use its harness as a raw model proxy for an outer agent loop or an inference backend (§6b);
+- share, pool or resell one person's entitlements across several users (§6c).
+
+It may run the unmodified harness through its supported interfaces:
+
+- a third-party UI around it over the Agent Client Protocol;
+- calling it as a tool or a subagent from another harness;
+- the Antigravity CLI headless;
+- configuring it through what it supports for that: custom agents, MCP servers, skills, rules, hooks, plugins and supported prompt extensions.
+
+Breaking the terms can get your Antigravity access suspended, with a way to appeal. Your Google account isn't affected. A Claude model picked in Antigravity also comes under Anthropic's commercial terms (§8).
+
+How Beluga runs it, against those terms:
+
+| What Beluga does | The terms | |
+|---|---|---|
+| Runs it through `agy acp`, the CLI you installed and signed in, and never reads, copies or passes on its sign-in | ACP wrapping is allowed; credentials stay inside Antigravity (§6a) | Within them |
+| Plans, the board's Start, Sentinels and other agents' requests drive it | "Calling it as a tool or a subagent from another harness" | Within them |
+| Beluga's instructions go in `_meta.antigravity.systemPrompt.append`, which `agy acp` says it takes when it starts | A supported prompt extension | Within them |
+| Beluga's tools reach it as MCP servers | MCP servers are named | Within them |
+| What it asks about goes through Beluga's gate; Stop cancels the turn; a stuck or quiet run is watched, and ending it ends its process group | Nothing in it is modified or bypassed | Within them |
+| What's left of your quota comes from its own `/usage`, headless | The CLI headless is named | Within them |
+| Your project's rules, not your global ones: it starts with `--gemini-dir` on `~/.beluga/agy-gemini`, links to everything of `~/.gemini` but those rules | An `agy acp` flag; its runtime isn't changed | Within them (the flag isn't one of the customizations the terms name) |
+| Side calls (naming a worktree, drafting a task, a chat's answer) when it's your agent go to it as a conversation of their own, in its full harness | Close to "an inference backend" (§6b), though nothing in its harness is bypassed | To watch |
+| No friends' tasks and no guests on it (`canGateEveryTool: false`, `src/shared/runtime-fallbacks.ts`) | One person's entitlements aren't shared (§6c) | Within them; keep it that way |
+
+Antigravity is offered again in Beluga on that reading. Beluga stopped offering it in #657, on an earlier reading of the same section: that an outer harness shouldn't drive it at all.
 
 ## Checking it
 
