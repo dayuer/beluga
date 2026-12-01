@@ -5,7 +5,8 @@
 // with work still to do, or at work, is open. A task at work, or waiting for you, is a full card; any
 // other a slim row whose icon says how it's doing. Pure: every size is a plain sum, so the canvas
 // needs no layout engine for it.
-import type { TaskView } from '@beluga/core/plans/progress.js';
+// Relative, not @beluga/core: the root's tests and typecheck read this file too.
+import type { TaskView } from '../../../../src/core/plans/progress.js';
 import { COMPACT_STATES, TASK_CARD } from './plan-layout.js';
 
 export const TREE = { rootW: 150, groupW: 190, leafW: 252, gap: 34, pad: 12, rootH: 96, groupH: 52, leafH: 24, leafGap: 4, blockGap: 8 } as const;

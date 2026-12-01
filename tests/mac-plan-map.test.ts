@@ -17,7 +17,8 @@ describe('a milestone as a mind map, grouped by the numbering of its task ids', 
   it('groups come in numbered order (2 before 10), and a sub-task goes with its parent whatever its id says', () => {
     const tasks = [task('b5-10'), task('b5-10-a'), task('b5-2'), task('b5-2-a'), task('b5-odd', { parent: 'b5-2' })];
     expect(shape(tasks).map((g) => g[0])).toEqual(['b5-2', 'b5-10']);
-    expect((groupItems(tasks)[0] as { col: { rows: { task: TaskView }[] } }).col.rows.map((r) => r.task.task.id)).toEqual(['b5-2-a', 'b5-odd']);
+    const first = groupItems(tasks)[0];
+    expect(first?.kind === 'col' ? first.col.rows.map((r) => r.task.task.id) : []).toEqual(['b5-2-a', 'b5-odd']);
   });
 
   it('an id outside the milestone’s numbering is grouped by its own first part', () => {
