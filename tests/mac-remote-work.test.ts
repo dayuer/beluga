@@ -60,6 +60,12 @@ describe('every list', () => {
     expect(remoteDashboards([sources[0]!]).map((t) => t.item.name)).toEqual(['Signups']);
   });
 
+  it('a task this Mac’s board already has is not listed again under the other computer', () => {
+    const id = sources[0]!.snapshot!.tasks[0]!.id;
+    expect(remoteTasks([sources[0]!], new Set([id]))).toEqual([]);
+    expect(remoteTasks([sources[0]!], new Set(['someone-else']))).toHaveLength(1);
+  });
+
   it('a demo computer is only the work it says it runs', () => {
     const only = onlyItsWork(snap, [{ channel: 'ws:w1' }]);
     expect(only.projects).toEqual([{ id: 'p1', name: 'bob-api', workspaces: [{ id: 'w1', name: 'retries', kind: 'worktree' }] }]);

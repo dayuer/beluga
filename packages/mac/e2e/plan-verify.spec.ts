@@ -26,7 +26,7 @@ test('Verify, Then Approve: picked with its agent, it reads the draft and shows 
   const chat = page.getByRole('complementary', { name: 'Conversation' });
   await chat.getByRole('textbox', { name: 'Message your agent about the plan' }).fill('rate limits on the export endpoint');
   await chat.getByRole('textbox', { name: 'Message your agent about the plan' }).press('Enter');
-  await expect(main(page).locator('.react-flow__node').filter({ hasText: /Rate limits on the export endpoint/i })).toBeVisible({ timeout: 20_000 });
+  await expect(main(page).locator('[data-task]').filter({ hasText: /Rate limits on the export endpoint/i })).toBeVisible({ timeout: 20_000 });
   // Nothing runs by itself: the plan just waits for Approve.
   await expect(page.getByText('Verifying the plan')).toHaveCount(0);
 

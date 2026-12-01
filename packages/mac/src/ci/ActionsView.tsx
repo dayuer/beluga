@@ -106,10 +106,10 @@ export function ActionsView() {
                 Live
               </span>
             ) : null}
-            <IconButton size="small" icon="refresh" label={loading || flows.loading ? 'Asking GitHub…' : 'Ask GitHub Again'} className={cx((loading || flows.loading) && s.spinning)} onClick={() => (refresh(), flows.refresh())} disabled={!repo} />
+            <IconButton size="regular" icon="refresh" label={loading || flows.loading ? 'Asking GitHub…' : 'Ask GitHub Again'} className={cx((loading || flows.loading) && s.spinning)} onClick={() => (refresh(), flows.refresh())} disabled={!repo} />
             {repo ? (
               <Tip label={`${repo.url}/actions`}>
-                <Button size="small" icon="external" onClick={() => openOnGitHub(`${repo.url}/actions`)}>
+                <Button icon="external" onClick={() => openOnGitHub(`${repo.url}/actions`)}>
                   GitHub
                 </Button>
               </Tip>
@@ -130,7 +130,7 @@ export function ActionsView() {
               detail={`Beluga reads ${repoSlug(list.repo)}’s Actions with GitHub’s command-line tool, signed in as you. Set it up once, then check again.`}
               action={
                 <EmptyActions>
-                  <Button size="small" variant="primary" onClick={() => setConnect(true)}>
+                  <Button size="large" variant="primary" onClick={() => setConnect(true)}>
                     Connect GitHub…
                   </Button>
                 </EmptyActions>

@@ -173,7 +173,7 @@
   font-size: 15px;
   font-weight: 600;
   color: var(--text);
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .projectSwitch:hover,
 .projectSwitch[data-state='open'] {
@@ -203,7 +203,7 @@
   text-align: left;
   font: inherit;
   color: var(--text);
-  cursor: pointer;
+  cursor: var(--press-cursor);
   transition: background var(--dur) var(--ease-out);
 }
 .row:hover {
@@ -276,7 +276,7 @@
   font: inherit;
   font-size: 12px;
   color: var(--text-3);
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .back:hover {
   color: var(--text);
@@ -631,7 +631,7 @@
   box-shadow:
     0 0 0 1px var(--hairline-strong),
     0 1px 2px rgba(0, 0, 0, 0.05);
-  cursor: pointer;
+  cursor: var(--press-cursor);
   /* The hover lift moves `top`, never transform: a transform transition makes WebKit give the card (and so the
      zoomed viewport) its own layer, drawn at the old scale and stretched, so zoomed text went soft (KLD-70). */
   top: 0;
@@ -720,6 +720,10 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+/* Its key whole (it's short); the agent's name beside it gives way first. */
+.taskTop > .taskKey {
+  flex: none;
 }
 .taskKey {
   font-size: 11px;
@@ -828,7 +832,7 @@
   font-weight: 600;
   color: var(--bg);
   background: var(--accent);
-  cursor: pointer;
+  cursor: var(--press-cursor);
   transition: background-color 150ms;
 }
 .startButton:hover {
@@ -848,7 +852,7 @@
   font-size: 12px;
   font-weight: 550;
   color: var(--text-2);
-  cursor: pointer;
+  cursor: var(--press-cursor);
   transition: box-shadow 220ms var(--ease-out), background 220ms var(--ease-out);
 }
 .gateMark {
@@ -1179,7 +1183,7 @@
   height: 34px;
   padding: 0 6px;
   border-radius: 7px;
-  cursor: pointer;
+  cursor: var(--press-cursor);
   outline: none;
 }
 .oTaskMain:focus-visible {
@@ -1227,7 +1231,7 @@
   font: inherit;
   font-size: 12px;
   color: var(--text-2);
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .oGate:hover {
   color: var(--text);
@@ -1312,7 +1316,7 @@
   text-align: left;
   color: var(--warn);
   background: color-mix(in srgb, var(--warn) 11%, transparent);
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .chatBox {
   display: flex;
@@ -1386,7 +1390,7 @@
   color: var(--text);
   background: var(--bg-raised);
   box-shadow: inset 0 0 0 1px var(--hairline-strong);
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 /* The box over its image chips (see MentionHighlighter). */
 .chatInputWrap {
@@ -1419,7 +1423,7 @@
   border-radius: 8px;
   color: var(--bg);
   background: var(--accent);
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .chatSend:disabled {
   color: var(--text-3);
@@ -1450,7 +1454,7 @@
   font-size: 12.5px;
   color: var(--text-2);
   text-align: left;
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .stripMain:hover {
   background: var(--bg-hover);
@@ -2082,7 +2086,7 @@ textarea.goalBox {
   font-size: 12.5px;
   color: var(--text);
   text-align: left;
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .msTaskRow:hover {
   background: var(--hover, color-mix(in srgb, var(--text) 6%, transparent));
@@ -2288,6 +2292,9 @@ textarea.goalBox {
     animation: none;
   }
 }
+/* fork (BLG-124): narrow, the actions go under the plan’s name */
+.pageHead { flex-wrap: wrap; gap: 6px 16px; }
+.headMain { flex: 1 1 260px; }
 
 /* Who plans, builds and checks (BLG-982): one sentence, its agents the pickers in it. */
 .roles {
@@ -2317,7 +2324,7 @@ textarea.goalBox {
   color: var(--text-3);
   font: inherit;
   font-size: 0.88rem;
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .rolesSwitch:hover {
   background: var(--bg-hover);
@@ -2359,4 +2366,191 @@ textarea.goalBox {
     flex-wrap: wrap;
     max-width: 100%;
   }
+}
+
+/* A milestone's tasks as a mind map (MapNode in PlanCanvas.tsx; places in map-model.ts). */
+.map {
+  position: relative;
+}
+.mapLinks {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.mapLinks path {
+  fill: none;
+  stroke: var(--hairline-strong);
+  stroke-width: 1.25;
+}
+.mapLinks path[data-live='true'] {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.mapNode {
+  position: absolute;
+  box-sizing: border-box;
+}
+.mapRoot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 1px var(--hairline-strong);
+}
+.mapRoot[data-live='true'] {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.mapRootTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+.mapRootSub {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-3);
+}
+.mapGroup {
+  display: flex;
+  align-items: stretch;
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--hairline-strong);
+}
+.mapGroup[data-live='true'] {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.mapGroup[data-selected='true'] {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.mapGroupMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 4px 0 8px;
+  border: 0;
+  border-radius: 8px 0 0 8px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: var(--press-cursor);
+}
+.mapGroupMain:hover {
+  background: var(--bg-hover);
+}
+.mapGroupTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.mapGroupTitle {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+.mapGroupSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.mapGroupToggle {
+  flex: none;
+  width: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0 8px 8px 0;
+  background: none;
+  color: var(--text-3);
+  cursor: var(--press-cursor);
+}
+.mapGroupToggle:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.mapRow {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+.mapRow:hover {
+  background: var(--bg-hover);
+}
+.mapRow[data-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.mapRowMain {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--text);
+  text-align: left;
+  cursor: var(--press-cursor);
+}
+.mapRow[data-state='done'] .mapRowTitle,
+.mapRow[data-state='planned'] .mapRowTitle,
+.mapRow[data-state='canceled'] .mapRowTitle {
+  color: var(--text-3);
+}
+.mapRowTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mapRowStart {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  margin-right: 2px;
+  border: 0;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  cursor: var(--press-cursor);
+}
+.mapCard {
+  width: 100%;
+}
+/* The task you picked waits on this one, or it on yours, in another milestone. */
+.mapRow[data-linked='true'],
+.mapGroup[data-linked='true'] {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent);
 }

@@ -13,7 +13,7 @@ import { LiveTranscript } from './LiveTranscript.js';
 import { AgentOutputs, useAgentOutputs } from './AgentOutputs.js';
 import { BackgroundTasks } from './BackgroundTasks.js';
 import { tasksForAgent } from './background-model.js';
-import { agentElapsed, agentLabel, agentTone, plural, tokens, typeLabel } from './cc-model.js';
+import { agentElapsed, agentLabel, agentTone, tokens, typeLabel } from './cc-model.js';
 import { type SubAgent, agentIdOfPath, agentOfWorktree, agentTitle, effortLabel, modelLabel, parentWorkspace, steerPrompt, steerable } from './subagents-model.js';
 import s from './claude-code.module.css';
 import m from './agent-monitor.module.css';
@@ -79,7 +79,7 @@ function Steer({ sub, parent, leadName }: { sub: SubAgent; parent: Workspace | u
           }}
         />
         <Tip label={`The main agent in ${lead} gets it and passes it on with SendMessage`} keys={prefs.sendWith === 'enter' ? '↩' : chordLabel('Cmd+Enter')}>
-          <Button size="small" variant={text.trim() ? 'primary' : 'plain'} icon="send" disabled={!text.trim()} onClick={send}>
+          <Button variant={text.trim() ? 'primary' : 'plain'} icon="send" disabled={!text.trim()} onClick={send}>
             Send to Main Agent
           </Button>
         </Tip>
@@ -115,7 +115,7 @@ export function AgentMonitor({ sub, worktree }: { sub: SubAgent; worktree?: Work
     ...(modelLabel(a.model) ? [{ label: modelLabel(a.model)!, tip: a.model }] : []),
     ...(effortLabel(a.effort) ? [{ label: effortLabel(a.effort)! }] : []),
     { label: agentElapsed(a, now) },
-    { label: plural(a.steps, 'step') },
+    { label: `${a.steps} step${a.steps === 1 ? '' : 's'}` },
     ...(a.tokens ? [{ label: `${tokens(a.tokens)} context` }] : []),
     ...(a.background ? [{ label: 'Background' }] : []),
   ];
@@ -170,17 +170,17 @@ export function AgentMonitor({ sub, worktree }: { sub: SubAgent; worktree?: Work
         </div>
         <div className={m.headActions}>
           {parent ? (
-            <Button size="small" icon="chat" onClick={() => actions.run({ type: 'open_ws', id: parent.id })}>
+            <Button icon="chat" onClick={() => actions.run({ type: 'open_ws', id: parent.id })}>
               Open Main Chat
             </Button>
           ) : null}
           {worktree ? (
-            <Button size="small" icon="folder" onClick={() => void showWorktreeFolder(client, worktree.id)}>
+            <Button icon="folder" onClick={() => void showWorktreeFolder(client, worktree.id)}>
               {revealWords}
             </Button>
           ) : null}
           {worktree && !live ? (
-            <Button size="small" variant="danger" icon="archive" onClick={() => setRemoving(true)}>
+            <Button variant="danger" icon="archive" onClick={() => setRemoving(true)}>
               Remove Worktree…
             </Button>
           ) : null}

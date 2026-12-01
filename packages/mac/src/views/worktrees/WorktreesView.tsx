@@ -14,8 +14,7 @@ import { ArchivedItem, WorktreeItem } from './WorktreeItem.js';
 import { forgetRebuildable, useRebuildable } from './use-rebuildable.js';
 import { FILTERS, type WorktreeFilter, type WorktreeRow, archivedRows, filterRows, totals, worktreeRows } from './worktrees-model.js';
 import s from './worktrees.module.css';
-
-const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+import { errorText } from '@beluga/shared/error-text.js';
 
 /** What the build-files column holds, in words (its header's tooltip). */
 const BUILD_FILES = 'node_modules, build output and caches: Remove Build Files deletes them (the project’s setup makes them again). Your work and the worktree stay.';
@@ -136,13 +135,13 @@ export function WorktreesView({ projectId }: { projectId?: string | undefined })
         <div className={s.tools}>
           <Segmented size="small" label="Show" value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ value: f.id, label: `${f.label} ${filterRows(rows, f.id, projectId).length}`, hint: f.hint }))} />
           <ActionsDropdown items={projectItems}>
-            <Button size="small" variant="plain">
+            <Button variant="plain">
               {project?.name ?? 'All Projects'} <Icon name="chevronDown" size={10} />
             </Button>
           </ActionsDropdown>
           {moreItems.length ? (
             <ActionsDropdown items={moreItems} align="end">
-              <IconButton size="small" icon="more" label="More for worktrees" />
+              <IconButton size="regular" icon="more" label="More for worktrees" />
             </ActionsDropdown>
           ) : null}
         </div>
