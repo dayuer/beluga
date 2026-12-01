@@ -118,7 +118,7 @@ test('a plan being written: calm, clipped, one status (KLD-28)', async ({ page }
   await expect(canvas).toHaveAttribute('data-ready', 'true', { timeout: 10_000 });
   await expect(main(page).getByText('Laying out…')).toHaveCount(0);
   await expect(canvas.locator('.react-flow__node-milestone')).toHaveCount(3);
-  await expect(canvas.locator('[data-task]').first()).toBeVisible();
+  await expect(canvas.locator('.react-flow__node-task').first()).toBeVisible();
   if (dir) await page.screenshot({ path: `${dir}/kld-28-written-light.png` });
   // Show all opens your whole message.
   await chat.getByRole('button', { name: 'Show all' }).click();
