@@ -1,89 +1,91 @@
-// How a milestone's tasks are drawn as a map: bands (rounds of work), in each band columns (a parent
-// task with its sub-tasks, a chain of tasks that wait on each other, the loose ones), in each column
-// a row per task. A task at work, or waiting for you, is a full card; every other one a slim row whose
-// icon says how it's doing. Pure: sizes are plain sums, so the canvas needs no layout engine for it.
+// A milestone's tasks as a mind map, left to right: the milestone at the root, then its groups, then
+// a leaf for each task. A task's group comes from how its id is numbered ("b5-1" with its sub-tasks
+// "b5-1-ecom-svc-a", "b5-fix-…", "b5-redo-…"): the id less what every task of the milestone shares,
+// up to its next part. A group whose work is all finished is folded to one node with its count; one
+// with work still to do, or at work, is open. A task at work, or waiting for you, is a full card; any
+// other a slim row whose icon says how it's doing. Pure: every size is a plain sum, so the canvas
+// needs no layout engine for it.
 import type { TaskView } from '@beluga/core/plans/progress.js';
 import { COMPACT_STATES, TASK_CARD } from './plan-layout.js';
 
-export const MAP = { colW: 252, colGap: 12, maxCols: 3, pad: 12, bandHead: 32, bandGap: 12, colHead: 46, rowH: 24, rowGap: 6 } as const;
-
-/** The rounds of work a milestone goes through: the first cut, the fixes after its gate check, the redo of those. */
-export type Round = 'base' | 'fix' | 'redo';
-export const ROUND_ORDER: readonly Round[] = ['base', 'fix', 'redo'];
-
-/** A task's round, from how its id is written ("b5-fix-mkt-gen-1", "b5-redo-nas-main"): the plan has no field for it yet. */
-export function roundOf(taskId: string): Round {
-  if (/(^|[-_])redo([-_]|$)/i.test(taskId)) return 'redo';
-  if (/(^|[-_])fix([-_]|$)/i.test(taskId)) return 'fix';
-  return 'base';
-}
+export const TREE = { rootW: 150, groupW: 190, leafW: 252, gap: 34, pad: 12, rootH: 96, groupH: 52, leafH: 24, leafGap: 4, blockGap: 8 } as const;
 
 /** A full card, not a slim row: at work, stopped, asking, needing you, or ready for you to decide. */
 export const isOpen = (t: TaskView): boolean => t.state === 'running' || t.state === 'asking' || t.state === 'idle' || t.state === 'stalled' || (Boolean(t.forYou) && t.state === 'ready');
 
+/** The agent is done with it: in review, merged into the plan, done or canceled. */
+export const finished = (t: TaskView): boolean => t.state === 'review' || COMPACT_STATES.has(t.state);
+
 export interface MapRow {
   readonly task: TaskView;
-  /** What the row says: the task's title, less the name its column already has. */
+  /** What the leaf says: the task's title, less the name its group already has. */
   readonly title: string;
-  /** It waits on a task above it in its column: a line joins their icons. */
-  readonly chain: boolean;
   readonly open: boolean;
 }
 
+/** A group of tasks that share the start of their ids: "b5-1" and its sub-tasks, or "b5-fix". */
 export interface MapColumn {
   readonly id: string;
-  /** A parent with its sub-tasks, a chain, or the tasks that wait on nothing here. */
-  readonly kind: 'group' | 'chain' | 'loose';
-  /** A group's parent task: its card is the column's head. */
+  /** A group with a task of its own (its id is the group's): that task's state is the group's. */
+  readonly kind: 'group' | 'module';
+  /** The shared start of the ids ("b5-1"). */
+  readonly key: string;
   readonly head?: TaskView;
-  /** A chain's shared name ("MarketingAigcGenerator"), when its titles have one; else empty. */
-  readonly title: string;
   readonly count: number;
   readonly done: number;
   readonly review: number;
   readonly rows: readonly MapRow[];
-  readonly height: number;
 }
 
-export interface MapBand {
-  readonly round: Round;
-  readonly columns: readonly MapColumn[];
-  /** A task in it is at work. */
+export interface TreeNode {
+  readonly id: string;
+  readonly kind: 'root' | 'group' | 'leaf';
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  /** A group: its branch is showing. */
+  readonly open?: boolean;
+  readonly col?: MapColumn;
+  readonly row?: MapRow;
+  readonly count?: number;
+  /** A task at work is on this branch. */
+  readonly live?: boolean;
+}
+
+export interface TreeLink {
+  readonly id: string;
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
   readonly live: boolean;
-  readonly count: number;
-  readonly width: number;
-  readonly height: number;
+}
+
+export interface MapCounts {
+  readonly total: number;
+  readonly done: number;
+  readonly review: number;
+  readonly working: number;
+  readonly waiting: number;
 }
 
 export interface MapLayout {
-  readonly bands: readonly MapBand[];
-  /** More than one round: each band says which. */
-  readonly headed: boolean;
+  readonly nodes: readonly TreeNode[];
+  readonly links: readonly TreeLink[];
+  readonly counts: MapCounts;
   readonly width: number;
   readonly height: number;
 }
 
-const prefixOf = (title: string): { readonly name: string; readonly length: number } | undefined => {
-  const m = /^(.+?)[：:]\s*/.exec(title);
-  return m ? { name: m[1]!, length: m[0].length } : undefined;
-};
+export interface MapOptions {
+  /** What you opened or folded by hand (a group's id): else a branch is open while it has work to do. */
+  readonly open?: (id: string) => boolean | undefined;
+}
 
-const rowHeight = (r: { readonly open: boolean }): number => (r.open ? TASK_CARD.height : MAP.rowH);
-const columnHeight = (rows: readonly { readonly open: boolean }[]): number => MAP.colHead + rows.reduce((h, r) => h + MAP.rowGap + rowHeight(r), 0);
-
-function column(id: string, kind: MapColumn['kind'], rows: readonly MapRow[], head?: TaskView, title = ''): MapColumn {
+function column(key: string, kind: MapColumn['kind'], rows: readonly MapRow[], head?: TaskView): MapColumn {
   const all = rows.map((r) => r.task);
-  return {
-    id,
-    kind,
-    ...(head ? { head } : {}),
-    title,
-    count: rows.length,
-    done: all.filter((t) => COMPACT_STATES.has(t.state)).length,
-    review: all.filter((t) => t.state === 'review').length,
-    rows,
-    height: columnHeight(rows),
-  };
+  return { id: `g:${key}`, kind, key, ...(head ? { head } : {}), count: rows.length, done: all.filter((t) => COMPACT_STATES.has(t.state)).length, review: all.filter((t) => t.state === 'review').length, rows };
 }
 
 /** The tasks that wait on each other, in the order they can go (ties in the plan's order). */
@@ -101,81 +103,110 @@ function chainOrder(tasks: readonly TaskView[]): TaskView[] {
   return out;
 }
 
-/** A milestone's tasks as bands of columns, with the room they take. */
-export function mapLayout(tasks: readonly TaskView[]): MapLayout {
-  const index = new Map(tasks.map((t, i) => [t.task.id, i] as const));
-  const kids = new Map<string, TaskView[]>();
-  for (const t of tasks) if (t.task.parent && index.has(t.task.parent)) kids.set(t.task.parent, [...(kids.get(t.task.parent) ?? []), t]);
-  const child = new Set([...kids.values()].flat().map((t) => t.task.id));
-  const byRound = new Map<Round, MapColumn[]>(ROUND_ORDER.map((r) => [r, []]));
+/** A group, or a task of its own: what hangs from the milestone. */
+export type MapItem = { readonly kind: 'col'; readonly key: string; readonly col: MapColumn } | { readonly kind: 'row'; readonly key: string; readonly row: MapRow };
 
-  // A parent with sub-tasks: its card, and a row for each.
-  for (const t of tasks) {
-    const own = kids.get(t.task.id);
-    if (!own) continue;
-    byRound.get(roundOf(t.task.id))!.push(column(`g:${t.task.id}`, 'group', own.map((k) => ({ task: k, title: k.task.title, chain: false, open: isOpen(k) })), t));
+const natural = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true });
+
+/** How many parts at the start of these ids all share (each keeps at least one more). */
+function sharedParts(ids: readonly string[]): number {
+  const parts = ids.map((id) => id.split('-'));
+  let n = 0;
+  while (parts.length && parts.every((p) => p.length > n + 1 && p[n] === parts[0]![n])) n++;
+  return n;
+}
+
+/**
+ * Where an id's group starts and ends: the tasks most ids belong to ("b5-…") share their start, which goes
+ * (it's the milestone's own), and the group is the next part ("b5-1", "b5-fix"). An id outside them is its own
+ * first part ("auth", or "refund" for "refund-api").
+ */
+function groupKey(ids: readonly string[]): (id: string) => string {
+  const starts = new Map<string, number>();
+  for (const id of ids) {
+    const p = id.split('-');
+    if (p.length > 1) starts.set(p[0]!, (starts.get(p[0]!) ?? 0) + 1);
   }
+  const [lead, count] = [...starts].sort((a, b) => b[1] - a[1])[0] ?? [];
+  const mostly = lead !== undefined && count !== undefined && count * 2 >= ids.length ? new Set(ids.filter((id) => id.split('-')[0] === lead && id.includes('-'))) : new Set<string>();
+  const shared = sharedParts([...mostly]);
+  return (id) => id.split('-').slice(0, mostly.has(id) ? shared + 1 : 1).join('-');
+}
 
-  // The rest, by round: tasks that wait on each other are a chain, the others sit together.
-  for (const round of ROUND_ORDER) {
-    const rest = tasks.filter((t) => !child.has(t.task.id) && !kids.has(t.task.id) && roundOf(t.task.id) === round);
-    const ids = new Set(rest.map((t) => t.task.id));
-    const joined = new Map(rest.map((t) => [t.task.id, new Set([t.task.id])] as const));
-    for (const t of rest) {
-      for (const b of t.task.blockedBy) {
-        if (!ids.has(b)) continue;
-        const a = joined.get(b)!;
-        const c = joined.get(t.task.id)!;
-        if (a === c) continue;
-        for (const id of c) {
-          a.add(id);
-          joined.set(id, a);
+/** A milestone's tasks in groups by the numbering of their ids; a group of one task is that task. */
+export function groupItems(tasks: readonly TaskView[]): MapItem[] {
+  const keyOf = groupKey(tasks.map((t) => t.task.id));
+  const ids = new Set(tasks.map((t) => t.task.id));
+  // A sub-task goes with its parent, whatever its id says.
+  const groupOf = (t: TaskView): string => (t.task.parent && ids.has(t.task.parent) ? keyOf(t.task.parent) : keyOf(t.task.id));
+  const byKey = new Map<string, TaskView[]>();
+  for (const t of tasks) byKey.set(groupOf(t), [...(byKey.get(groupOf(t)) ?? []), t]);
+  const items: MapItem[] = [];
+  for (const [key, list] of byKey) {
+    const head = list.find((t) => t.task.id === key);
+    const rest = chainOrder(list.filter((t) => t !== head));
+    const row = (t: TaskView): MapRow => ({ task: t, title: t.task.title, open: isOpen(t) });
+    if (list.length === 1) items.push({ kind: 'row', key, row: row(list[0]!) });
+    else items.push({ kind: 'col', key, col: column(key, head ? 'group' : 'module', rest.map(row), head) });
+  }
+  return items.sort((a, b) => natural(a.key, b.key));
+}
+
+const leafHeight = (row: MapRow): number => (row.open ? TASK_CARD.height : TREE.leafH);
+const stack = (heights: readonly number[], gap: number): number => heights.reduce((s, h) => s + h, 0) + Math.max(0, heights.length - 1) * gap;
+
+/** A milestone's tasks as a tree, each node with its place and the lines between them. */
+export function mapLayout(tasks: readonly TaskView[], options: MapOptions = {}): MapLayout {
+  const counts: MapCounts = {
+    total: tasks.length,
+    done: tasks.filter((t) => COMPACT_STATES.has(t.state)).length,
+    review: tasks.filter((t) => t.state === 'review').length,
+    working: tasks.filter((t) => t.state === 'running').length,
+    waiting: tasks.filter((t) => !finished(t) && t.state !== 'running').length,
+  };
+  const items = groupItems(tasks);
+  if (!items.length) return { nodes: [], links: [], counts, width: 0, height: 0 };
+  const xRoot = TREE.pad;
+  const xGroup = xRoot + TREE.rootW + TREE.gap;
+  const xLeaf = xGroup + TREE.groupW + TREE.gap;
+
+  const groupOpen = (c: MapColumn): boolean => options.open?.(c.id) ?? !c.rows.every((r) => finished(r.task));
+  const itemHeight = (it: MapItem): number => (it.kind === 'row' ? leafHeight(it.row) : groupOpen(it.col) ? Math.max(TREE.groupH, stack(it.col.rows.map(leafHeight), TREE.leafGap)) : TREE.groupH);
+  const total = Math.max(TREE.rootH, stack(items.map(itemHeight), TREE.blockGap));
+
+  const nodes: TreeNode[] = [];
+  const links: TreeLink[] = [];
+  const link = (from: TreeNode, to: TreeNode): void => {
+    links.push({ id: `${from.id}>${to.id}`, x1: from.x + from.w, y1: from.y + from.h / 2, x2: to.x, y2: to.y + to.h / 2, live: to.live === true });
+  };
+  const root: TreeNode = { id: 'root', kind: 'root', x: xRoot, y: TREE.pad + (total - TREE.rootH) / 2, w: TREE.rootW, h: TREE.rootH, count: counts.total, live: counts.working > 0 };
+  nodes.push(root);
+  let y = TREE.pad + (total - stack(items.map(itemHeight), TREE.blockGap)) / 2;
+  for (const it of items) {
+    const height = itemHeight(it);
+    if (it.kind === 'row') {
+      // A task of its own hangs straight from the milestone, as wide as a group and its leaves.
+      const leaf: TreeNode = { id: `t:${it.row.task.task.id}`, kind: 'leaf', x: xGroup, y, w: TREE.groupW + TREE.gap + TREE.leafW, h: height, row: it.row, live: it.row.task.state === 'running' };
+      nodes.push(leaf);
+      link(root, leaf);
+    } else {
+      const c = it.col;
+      const open = groupOpen(c);
+      const node: TreeNode = { id: c.id, kind: 'group', x: xGroup, y: y + (height - TREE.groupH) / 2, w: TREE.groupW, h: TREE.groupH, open, col: c, count: c.count, live: c.rows.some((r) => r.task.state === 'running') || c.head?.state === 'running' };
+      nodes.push(node);
+      link(root, node);
+      if (open) {
+        let ly = y + (height - stack(c.rows.map(leafHeight), TREE.leafGap)) / 2;
+        for (const row of c.rows) {
+          const h = leafHeight(row);
+          const leaf: TreeNode = { id: `t:${row.task.task.id}`, kind: 'leaf', x: xLeaf, y: ly, w: TREE.leafW, h, row, live: row.task.state === 'running' };
+          nodes.push(leaf);
+          link(node, leaf);
+          ly += h + TREE.leafGap;
         }
       }
     }
-    const comps = [...new Set(joined.values())].map((set) => rest.filter((t) => set.has(t.task.id)));
-    const loose: TaskView[] = [];
-    for (const comp of comps.sort((x, y) => index.get(x[0]!.task.id)! - index.get(y[0]!.task.id)!)) {
-      if (comp.length < 2) {
-        loose.push(...comp);
-        continue;
-      }
-      const ordered = chainOrder(comp);
-      const names = ordered.map((t) => prefixOf(t.task.title));
-      const shared = names.every((n) => n && n.name === names[0]!.name) ? names[0]!.name : '';
-      const seen = new Set<string>();
-      const rows = ordered.map((t, i) => {
-        const chain = t.task.blockedBy.some((b) => seen.has(b));
-        seen.add(t.task.id);
-        return { task: t, title: shared ? t.task.title.slice(names[i]!.length) : t.task.title, chain, open: isOpen(t) };
-      });
-      byRound.get(round)!.push(column(`c:${ordered[0]!.task.id}`, 'chain', rows, undefined, shared));
-    }
-    if (loose.length) byRound.get(round)!.push(column(`l:${round}`, 'loose', loose.map((t) => ({ task: t, title: t.task.title, chain: false, open: isOpen(t) }))));
+    y += height + TREE.blockGap;
   }
-
-  const bands: MapBand[] = [];
-  for (const round of ROUND_ORDER) {
-    const columns = byRound.get(round)!;
-    if (!columns.length) continue;
-    const lines: MapColumn[][] = [];
-    for (let i = 0; i < columns.length; i += MAP.maxCols) lines.push(columns.slice(i, i + MAP.maxCols));
-    const across = Math.min(columns.length, MAP.maxCols);
-    bands.push({
-      round,
-      columns,
-      live: columns.some((c) => c.rows.some((r) => r.open && r.task.state === 'running') || (c.head?.state === 'running')),
-      count: columns.reduce((n, c) => n + c.count + (c.head ? 1 : 0), 0),
-      width: 2 * MAP.pad + across * MAP.colW + (across - 1) * MAP.colGap,
-      height: 2 * MAP.pad + lines.reduce((h, l) => h + Math.max(...l.map((c) => c.height)), 0) + (lines.length - 1) * MAP.colGap,
-    });
-  }
-  const headed = bands.length > 1;
-  const withHead = bands.map((b) => (headed ? { ...b, height: b.height + MAP.bandHead } : b));
-  return {
-    bands: withHead,
-    headed,
-    width: withHead.reduce((w, b) => Math.max(w, b.width), 0),
-    height: withHead.reduce((h, b) => h + b.height, 0) + Math.max(0, withHead.length - 1) * MAP.bandGap,
-  };
+  return { nodes, links, counts, width: xLeaf + TREE.leafW + TREE.pad, height: 2 * TREE.pad + total };
 }
