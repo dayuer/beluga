@@ -22,14 +22,15 @@ import { TaskAgentChip, usePlanAgentsQuiet } from './TaskAgentChip.js';
 import { t as tr } from '../i18n/index.js';
 
 /**
- * A plan as a living graph: each milestone a box, its tasks inside laid out by what waits on what,
- * and its gate across its foot: the criteria that must hold before what waits on it unlocks.
- * Milestones run top to bottom in rows (side by side when they run at once); a bolder line leaves
- * each gate from its middle and comes down into the top of each milestone it unlocks, onto a lock
- * that opens once the gate passes. Finished tasks shrink to slim rows; a passed milestone folds into
- * one summary row (click it to open it again; your choice is kept for the session). The geometry is
- * plain math (plan-layout.ts); ELK only lays out the tasks inside each box. Work moving on re-lays
- * the plan only when a card's size changes (a task finishing, a milestone folding), and it glides.
+ * A plan as a living graph: each milestone a box, its tasks inside as a mind map from the left
+ * (map-model.ts), and its gate across its foot: the criteria that must hold before what waits on it
+ * unlocks. Milestones run top to bottom in rows (side by side when they run at once); a bolder line
+ * leaves each gate from its middle and comes down into the top of each milestone it unlocks, onto a
+ * lock that opens once the gate passes. A passed milestone is a map like any other (its finished
+ * groups folded); fold it into one summary row from its header, and your choice is kept for the
+ * session. The geometry is plain math (plan-layout.ts, map-model.ts), no layout engine. Work moving
+ * on re-lays the plan only when a card's size changes (a task finishing, a milestone folding), and
+ * it glides.
  */
 
 /** Empty room left around the plan when it's framed: above it the view switch sits over the canvas. */
@@ -168,7 +169,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
 
   const byTask = useMemo(() => new Map(view.milestones.flatMap((m) => m.tasks.map((t) => [t.task.id, t] as const))), [view]);
   const byMs = useMemo(() => new Map(view.milestones.map((m) => [m.milestone.id, m] as const)), [view]);
-  const folded = useMemo(() => new Set(view.milestones.filter((m) => passedOf(m) && isFolded(folds, planId, m.milestone.id, true)).map((m) => m.milestone.id)), [view, folds, planId]);
+  const folded = useMemo(() => new Set(view.milestones.filter((m) => passedOf(m) && isFolded(folds, planId, m.milestone.id, false)).map((m) => m.milestone.id)), [view, folds, planId]);
   const onFold = useCallback(
     (milestoneId: string, fold: boolean) =>
       setFolds((now) => {
