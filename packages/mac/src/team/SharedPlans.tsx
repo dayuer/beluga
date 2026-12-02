@@ -140,7 +140,6 @@ const STATUS: Readonly<Record<SharedPlan['status'], { readonly label: string; re
 };
 
 const taskCount = (plan: SharedPlan): number => plan.body.milestones.reduce((n, m) => n + m.tasks.length, 0);
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** "Shared by your team" in Plans: teammates' plans for this project. */
 export function SharedPlansList({ projectId }: { projectId: string }) {
@@ -162,7 +161,7 @@ export function SharedPlansList({ projectId }: { projectId: string }) {
               <span className={p.rowMain}>
                 <span className={p.rowTitle}>{plan.title}</span>
                 <span className={p.rowSub}>
-                  {plan.ownerName}’s plan · {plural(plan.body.milestones.length, 'milestone')} · {plural(taskCount(plan), 'task')}
+                  {plan.ownerName}’s plan · {`${plan.body.milestones.length} milestone${plan.body.milestones.length === 1 ? '' : 's'}`} · {`${taskCount(plan)} task${taskCount(plan) === 1 ? '' : 's'}`}
                 </span>
               </span>
               <TonePill tone={STATUS[plan.status].tone}>{STATUS[plan.status].label}</TonePill>
@@ -210,13 +209,13 @@ export function SharedPlanPage({ owner, id }: { owner: string; id: string }) {
   return (
     <div className={s.page}>
       <header className={s.head}>
-        <IconButton size="small" icon="back" label="All Plans" onClick={back} />
+        <IconButton size="regular" icon="back" label="All Plans" onClick={back} />
         <div className={s.headMain}>
           <h1 className={s.title}>{plan.title}</h1>
           <div className={s.meta}>
             <Avatar name={plan.ownerName} id={plan.owner} size={14} />
             <span>
-              {plan.ownerName}’s plan · {plural(plan.body.milestones.length, 'milestone')} · {plural(taskCount(plan), 'task')} · updated {ago(plan.updatedAt)}
+              {plan.ownerName}’s plan · {`${plan.body.milestones.length} milestone${plan.body.milestones.length === 1 ? '' : 's'}`} · {`${taskCount(plan)} task${taskCount(plan) === 1 ? '' : 's'}`} · updated {ago(plan.updatedAt)}
             </span>
           </div>
         </div>
@@ -397,10 +396,10 @@ function Suggest({ plan, task, onDone }: { plan: SharedPlan; task: SharedTask; o
       <textarea className={s.input} value={goal} rows={3} onChange={(e) => setGoal(e.target.value)} aria-label="Goal" placeholder="What it’s for" />
       <input className={s.input} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Why (optional)" aria-label="Why" />
       <div className={s.suggestBar}>
-        <Button size="small" variant="quiet" onClick={onDone}>
+        <Button variant="quiet" onClick={onDone}>
           Cancel
         </Button>
-        <Button size="small" variant="primary" disabled={!changed || !title.trim()} onClick={go}>
+        <Button variant="primary" disabled={!changed || !title.trim()} onClick={go}>
           Suggest
         </Button>
       </div>

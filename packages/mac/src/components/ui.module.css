@@ -37,7 +37,7 @@
   background: var(--control-hover);
 }
 .plain:active:not(:disabled) {
-  background: var(--control-press);
+  background: linear-gradient(var(--control-press), var(--control-press));
 }
 .primary {
   background: var(--control-accent);
@@ -50,6 +50,12 @@
 .primary:active:not(:disabled) {
   background: var(--control-accent-press);
 }
+/* While the window isn't key a primary button is drawn as any other (.plain), as alert.module.css's default is. */
+:global(:root[data-window='idle']) .primary {
+  background: var(--control);
+  color: var(--text);
+  box-shadow: var(--control-bezel);
+}
 /* Merging changes your main branch: green, as GitHub's Merge, and never the everyday blue. */
 .merge {
   background: var(--merge);
@@ -60,8 +66,9 @@
   background: color-mix(in srgb, var(--merge) 90%, black);
 }
 .merge:active:not(:disabled) {
-  background: color-mix(in srgb, var(--merge) 86%, black);
+  background: linear-gradient(color-mix(in srgb, var(--merge) 86%, black), color-mix(in srgb, var(--merge) 86%, black));
 }
+
 .quiet {
   color: var(--text-2);
 }
@@ -81,7 +88,7 @@
   background: color-mix(in srgb, var(--error) 8%, var(--control));
 }
 .danger:active:not(:disabled) {
-  background: color-mix(in srgb, var(--error) 12%, var(--control));
+  background: linear-gradient(color-mix(in srgb, var(--error) 12%, var(--control)), color-mix(in srgb, var(--error) 12%, var(--control)));
 }
 .button:disabled {
   opacity: var(--control-disabled);
@@ -402,6 +409,13 @@
 .emptyDetail {
   color: var(--text-2);
   margin-bottom: 8px;
+}
+.emptyChoices {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
 }
 .emptyActions {
   display: flex;

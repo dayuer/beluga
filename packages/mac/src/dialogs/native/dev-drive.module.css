@@ -112,7 +112,7 @@
   background: none;
   color: var(--accent);
   font: inherit;
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 /* Or, without a Dev Drive: the two other ways, said plainly before the buttons that pick them. */
 .otherWays {

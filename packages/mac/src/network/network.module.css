@@ -1633,7 +1633,7 @@
   background: none;
   color: var(--text);
   text-align: left;
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .bannerOpen:hover {
   background: var(--bg-hover);
@@ -1667,7 +1667,7 @@
   border-radius: 6px;
   background: none;
   color: var(--text-3);
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 .bannerClose:hover {
   background: var(--bg-hover);
@@ -1842,7 +1842,7 @@
   background: none;
   padding: 0;
   color: var(--text-2);
-  cursor: pointer;
+  cursor: var(--press-cursor);
 }
 
 .editHint .editSave {

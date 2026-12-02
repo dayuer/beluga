@@ -2,7 +2,8 @@
 
 The Mac app's controls take their sizes from AppKit (`NSControl.ControlSize`), so a sheet, a
 Settings row and a toolbar each line up the same way. Their look is Beluga's own, not a copy of
-macOS: softly rounded corners, soft pastels, no glow. This page is a guide for keeping controls
+macOS: softly rounded corners, neutral greys with color only where it means something, no glow
+(`docs/design.md`). This page is a guide for keeping controls
 consistent, not a cage: when a place reads better another way, say why in its stylesheet.
 `styles/tokens.css` ("Controls") holds the numbers, and every control reads them from there,
 never a height of its own.
@@ -21,6 +22,8 @@ pop-up and a button on one row line up without adjusting anything.
 - AppKit's mini size (16px, 9pt) is left out: Chinese and Japanese text don't read at that size.
 - Small uses 12px text, a point above AppKit's 11pt, for the same reason.
 - The heights are the whole control, its bezel included.
+- They are what AppKit measures on macOS 26 and later (`fittingSize` of a push button, pop-up and
+  segmented control): small 20, regular 24, large 28. Regular was 22 before macOS 26.
 
 | Token | Large | Regular | Small |
 | --- | --- | --- | --- |
@@ -54,6 +57,8 @@ count) are pills in both.
 - Settings: every row's control (pop-up, field, segmented control, button).
 - Forms anywhere: in the inspector, in a popover, on a project's page.
 - The segmented control that switches a sheet's or a page's tabs.
+- A page's own header and tool rows (a plan's header and its Canvas / List row), and the actions
+  of the panel beside them. These are what you work the page with, not dense content.
 
 **Small** is for controls that sit inside dense content, beside text that is itself small.
 
@@ -88,7 +93,7 @@ Never more than one large button in a view outside the toolbar. One row never mi
   drawn as a plain one, its words dimmed, as AppKit draws a disabled default button: a primary,
   default or Merge button never keeps its colour faded (white words on pale blue can't be read).
   This lives in the shared controls (`ui.module.css`, `alert.module.css`), never a page's own CSS.
-- **Icon button** (`IconButton`): square at its size (28 × 28, 22 × 22, 20 × 20), the icon
+- **Icon button** (`IconButton`): square at its size (28 × 28, 24 × 24, 20 × 20), the icon
   16, 14 or 13px and centred, no bezel until hovered or pressed. One without a `size` keeps the
   28 × 26 it had until its screen moves onto the scale (steps 3 and 4).
 - **Split button** (a button and its ▾, `SplitButton`, the toolbar's branch button): both halves
@@ -104,6 +109,7 @@ Never more than one large button in a view outside the toolbar. One row never mi
 
 Keyboard focus is the same everywhere: a 3px accent ring outside the control (`--focus-ring`).
 
+## Chinese and English
 ## Liquid Glass
 
 With the macOS style (Settings › Appearance › Style, off by default), on a Mac whose window blurs

@@ -204,7 +204,7 @@ function TaskDetails({ view, t, canStart }: { view: PlanView; t: TaskView; canSt
       {t.why && (t.state === 'blocked' || t.state === 'later') ? <p className={p.muted}>{t.why}</p> : null}
       <div className={p.detailsActions}>
         {canStart && t.forYou ? (
-          <Button size="small" variant="primary" icon="hand" onClick={() => openDecision()}>
+          <Button size="small" variant="primary" icon="hand" onClick={() => openDecision(view.plan.id, t.task.id)}>
             Decide…
           </Button>
         ) : canStart ? (
@@ -446,7 +446,7 @@ function MilestoneAgentSection({ m }: { m: MilestoneView }) {
         </span>
       </p>
       <div className={p.detailsActions}>
-        <Button size="small" icon="chat" variant={words?.tone === 'warn' ? 'primary' : 'plain'} onClick={() => openWorktree(m.agent!.worktree)}>
+        <Button icon="chat" variant={words?.tone === 'warn' ? 'primary' : 'plain'} onClick={() => openWorktree(m.agent!.worktree)}>
           {words?.tone === 'warn' ? 'Answer' : 'Open Agent’s Chat'}
           <TaskChatMark worktree={m.agent.worktree} />
         </Button>

@@ -11,8 +11,9 @@ import { layout } from '../components/graph/layout.js';
 import { useSharpZoom } from '../components/graph/sharp-zoom.js';
 import { breath, turn, useLive } from '../lib/live-motion.js';
 import { MILESTONE_STATE, type MilestoneJoin, type PlanGraphShape, TASK_STATE, changeMarks, gateId, graphShape, groupId, lockWords, milestoneJoin, milestoneLink, milestoneNowWords, startingMilestones, taskNodeId, taskWords } from './plans-model.js';
-import { COMPACT_STATES, FOLDS_KEY, type Folds, MILESTONE, type MilestoneFrame, PLAN_GAPS, arrowHead, isFolded, joinAt, labelAt, milestoneAnchors, milestoneFrame, milestoneHeadWidth, milestoneRoute, placeMilestones, readFolds, taskSize, taskWidth, withFold } from './plan-layout.js';
+import { COMPACT_STATES, FOLDS_KEY, type Folds, MILESTONE, type MilestoneFrame, PLAN_GAPS, TASK_CARD, arrowHead, isFolded, joinAt, labelAt, milestoneAnchors, milestoneFrame, milestoneHeadWidth, milestoneRoute, placeMilestones, readFolds, taskSize, taskWidth, withFold } from './plan-layout.js';
 import { measureText } from './measure-text.js';
+import { GROUP, type Group, type Item, finished as taskFinished, groupFinished, isActive, groupHeight, groupItems, groupNodeId, groupTitle, reduceLines, groupOpenByDefault, groupWorking } from './plan-groups.js';
 import { useCardClock, useCheckerChat, useClock, usePlanActions } from './use-plans.js';
 import { useGlide } from './use-glide.js';
 import { LiveDot, LockMark, TaskChatMark, TaskStateIcon } from './marks.js';
@@ -48,6 +49,14 @@ interface TaskData extends Record<string, unknown> {
   readonly linked: boolean;
   /** Every task is on the planning chat's agent: no card names it. */
   readonly quietAgent?: boolean;
+  /** A row of a group: a slim row is shorter than one alone. */
+  readonly inGroup?: boolean;
+}
+interface GroupData extends Record<string, unknown> {
+  readonly group: Group;
+  readonly open: boolean;
+  readonly onToggle: (nodeId: string) => void;
+  readonly nodeId: string;
 }
 interface MilestoneData extends Record<string, unknown> {
   readonly view: MilestoneView;
@@ -74,7 +83,7 @@ interface GateData extends Record<string, unknown> {
   /** The plan runs (not a draft), so a gate waiting for you can be passed right from it. */
   readonly canPass: boolean;
 }
-type PlanNode = Node<TaskData, 'task'> | Node<MilestoneData, 'milestone'> | Node<GateData, 'gate'>;
+type PlanNode = Node<TaskData, 'task'> | Node<MilestoneData, 'milestone'> | Node<GateData, 'gate'> | Node<GroupData, 'cluster'>;
 
 interface LineData extends Record<string, unknown> {
   readonly kind: 'blocks' | 'next';
@@ -115,6 +124,19 @@ export default function PlanCanvas(props: PlanCanvasProps) {
 interface Inner {
   readonly shape: PlanGraphShape;
   readonly outs: ReadonlyMap<string, ElkOutput>;
+  readonly entries: Readonly<Record<string, readonly Entry[]>>;
+  /** How wide a group is, in each milestone. */
+  readonly widths: Readonly<Record<string, number>>;
+  /** Each milestone's lines between its nodes: a group's tasks' lines as one. */
+  readonly lines: ReadonlyMap<string, readonly { readonly id: string; readonly from: string; readonly to: string }[]>;
+}
+/** One node of a milestone's layout: a task alone, or a group with its rows. */
+interface Entry {
+  readonly id: string;
+  readonly compact?: boolean;
+  readonly open?: boolean;
+  readonly h?: number;
+  readonly rows?: readonly { readonly id: string; readonly active: boolean }[];
 }
 interface Laid {
   readonly places: ReadonlyMap<string, Placed>;
@@ -128,13 +150,14 @@ interface Laid {
 const INSIDE = {
   'elk.algorithm': 'layered',
   'elk.direction': 'RIGHT',
-  'elk.layered.spacing.nodeNodeBetweenLayers': '64',
-  'elk.spacing.nodeNode': '14',
+  'elk.layered.spacing.nodeNodeBetweenLayers': '44',
+  'elk.spacing.nodeNode': '10',
   'elk.layered.spacing.edgeNodeBetweenLayers': '22',
   'elk.edgeRouting': 'ORTHOGONAL',
   'elk.spacing.edgeEdge': '10',
-  'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
-  'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+  'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
+  'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
+  'elk.layered.thoroughness': '30',
   // What can start at once lines up on the left.
   'elk.layered.layering.strategy': 'LONGEST_PATH_SOURCE',
   'elk.padding': `[top=${MILESTONE.head + 8},left=${MILESTONE.side},bottom=0,right=${MILESTONE.side}]`,
@@ -180,8 +203,29 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
     [planId],
   );
 
-  // What sizes the task cards (a finished task is a slim row): all ELK needs.
-  const slimKey = useMemo(() => JSON.stringify(shape.milestones.flatMap((m) => m.tasks.filter((t) => COMPACT_STATES.has(byTask.get(t)?.state ?? '')))), [shape, byTask]);
+  // Each milestone's tasks as nodes: a group of the tasks that go together (open while it has work to do,
+  // unless you chose), or a task alone. What sizes them is all ELK needs.
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const onToggle = useCallback((nodeId: string, byDefault: boolean) => setOpened((now) => ({ ...now, [nodeId]: !(now[nodeId] ?? byDefault) })), []);
+  const items = useMemo(() => new Map(view.milestones.map((m) => [m.milestone.id, groupItems(m.tasks)] as const)), [view]);
+  const groupsById = useMemo(() => new Map([...items].flatMap(([ms, list]) => list.flatMap((i) => (i.kind === 'group' ? [[groupNodeId(ms, i.key), i.group] as const] : [])))), [items]);
+  const slimKey = useMemo(
+    () =>
+      JSON.stringify(
+        Object.fromEntries(
+          [...items].map(([ms, list]) => [
+            ms,
+            list.map((i): Entry => {
+              if (i.kind === 'task') return { id: taskNodeId(i.task.task.id), compact: COMPACT_STATES.has(i.task.state) };
+              const id = groupNodeId(ms, i.key);
+              const open = opened[id] ?? groupOpenByDefault(i.group);
+              return { id, open, h: groupHeight(i.group, open), rows: i.group.rows.map((r) => ({ id: taskNodeId(r.task.task.id), active: r.active })) };
+            }),
+          ]),
+        ),
+      ),
+    [items, opened],
+  );
   // What folds (a folded milestone is as wide as its title needs): plain math, no ELK.
   const foldKey = useMemo(() => JSON.stringify(Object.fromEntries([...folded].sort().map((id) => [id, byMs.get(id)?.milestone.title ?? '']))), [byMs, folded]);
   // How wide each milestone's task cards are (a long agent name on one widens them all), in the
@@ -231,23 +275,39 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
   // cards and its lines all change together, never an open header in a folded box while ELK runs.
   useEffect(() => {
     let live = true;
-    const slim = new Set(JSON.parse(slimKey) as string[]);
+    const entries = JSON.parse(slimKey) as Record<string, Entry[]>;
     const widths = JSON.parse(widthKey) as Record<string, number>;
+    const groupWidth = (id: string): number => Math.max(GROUP.minWidth, (widths[id] ?? 0) + GROUP.pad * 2);
+    const lines = new Map<string, { id: string; from: string; to: string }[]>();
     void Promise.all(
       shape.milestones.map((m) => {
-        const inside = new Set(m.tasks.map(taskNodeId));
+        const list = entries[m.id] ?? [];
+        const owner = new Map(list.flatMap((e) => (e.rows ?? []).map((r) => [r.id, e.id] as const)));
+        const ids = new Set(list.map((e) => e.id));
+        const seen = new Set<string>();
+        const edges: { id: string; from: string; to: string }[] = [];
+        for (const e of shape.edges) {
+          if (e.kind !== 'blocks') continue;
+          const from = owner.get(e.from) ?? e.from;
+          const to = owner.get(e.to) ?? e.to;
+          if (from === to || !ids.has(from) || !ids.has(to) || seen.has(`${from}>${to}`)) continue;
+          seen.add(`${from}>${to}`);
+          edges.push({ id: e.id, from, to });
+        }
+        const kept = reduceLines(edges);
+        lines.set(m.id, kept);
         const input: ElkInput = {
           id: groupId(m.id),
           layoutOptions: INSIDE,
-          children: m.tasks.map((t) => ({ id: taskNodeId(t), ...taskSize(slim.has(t) ? 'done' : 'ready', widths[m.id]) })),
-          edges: shape.edges.filter((e) => e.kind === 'blocks' && inside.has(e.from) && inside.has(e.to)).map((e) => ({ id: e.id, sources: [e.from], targets: [e.to] })),
+          children: list.map((e) => (e.rows ? { id: e.id, width: groupWidth(m.id), height: e.h ?? GROUP.head } : { id: e.id, ...taskSize(e.compact ? 'done' : 'ready', widths[m.id]) })),
+          edges: kept.map((e) => ({ id: e.id, sources: [e.from], targets: [e.to] })),
         };
         return layout(input);
       }),
     )
       .then((outs) => {
         if (!live) return;
-        setInner({ shape, outs: new Map(shape.milestones.map((m, i) => [m.id, outs[i]!] as const)) });
+        setInner({ shape, outs: new Map(shape.milestones.map((m, i) => [m.id, outs[i]!] as const)), entries, widths: Object.fromEntries(shape.milestones.map((m) => [m.id, groupWidth(m.id)])), lines });
         setFailed(false);
       })
       .catch(() => live && setFailed(true));
@@ -288,6 +348,17 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
       places.set(groupId(m.id), box);
       places.set(gateId(m.id), frame.gate);
       for (const [nid, at] of placesOf(o)) places.set(nid, { ...at, x: at.x + frame.shiftX });
+      // A group's tasks: a row each inside it (all at its head while it's folded, hidden).
+      for (const e of inner.entries[m.id] ?? []) {
+        const gp = places.get(e.id);
+        if (!e.rows || !gp) continue;
+        let y = gp.y + GROUP.head + GROUP.pad;
+        for (const r of e.rows) {
+          const height = r.active ? TASK_CARD.height : GROUP.row;
+          places.set(r.id, { x: gp.x + GROUP.pad, y: e.open ? y : gp.y + GROUP.head, width: gp.width - GROUP.pad * 2, height });
+          y += height + GROUP.gap;
+        }
+      }
       for (const [eid, r] of routesOf(o)) routes.set(eid, { ...r, points: r.points.map((pt) => ({ x: pt.x + box.x + frame.shiftX, y: pt.y + box.y })) });
     }
     // A milestone's lines: from the middle of its gate's foot, down the gap below it, into the top of the next.
@@ -314,7 +385,11 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
     return { places, frames, routes, meets };
   }, [inner, foldKey, headKey]);
 
-  const lane = useMemo(() => new Map(shape.milestones.flatMap((m) => m.tasks.map((t) => [taskNodeId(t), m.id] as const))), [shape]);
+  /** The node a task is drawn in: its group, or itself. */
+  const ownerOf = useMemo(() => new Map(Object.values(inner?.entries ?? {}).flatMap((list) => list.flatMap((e) => (e.rows ?? []).map((r) => [r.id, e.id] as const)))), [inner]);
+
+  const openOf = useMemo(() => new Map(Object.values(inner?.entries ?? {}).flatMap((list) => list.filter((e) => e.rows).map((e) => [e.id, Boolean(e.open)] as const))), [inner]);
+  const lane = useMemo(() => new Map(shape.milestones.flatMap((m) => [...m.tasks.map((t) => [taskNodeId(t), m.id] as const), ...[...groupsById.keys()].filter((g) => g.startsWith(`g:${m.id}/`)).map((g) => [g, m.id] as const)])), [shape, groupsById]);
   // What the picked task waits on, or is waited on by, in other milestones: ringed, not wired across the lanes.
   const linked = useMemo(() => {
     if (!selected) return new Set<string>();
@@ -350,9 +425,18 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
       });
       // A folded milestone's cards stay where they were, faded away (so opening it again fades them back in).
       const hidden = away ? { className: c.foldedAway, selectable: false, focusable: false, domAttributes: { 'aria-hidden': true } } : {};
+      for (const [gid, g] of groupsById) {
+        if (!gid.startsWith(`g:${id}/`)) continue;
+        const gp = laid.places.get(gid);
+        if (!gp) continue;
+        out.push({ id: gid, type: 'cluster', parentId: groupId(id), position: { x: gp.x, y: gp.y }, width: gp.width, height: gp.height, measured: { width: gp.width, height: gp.height }, style: { width: gp.width, height: gp.height }, draggable: false, selectable: false, ...hidden, data: { group: g, open: openOf.get(gid) ?? false, nodeId: gid, onToggle: (n: string) => onToggle(n, groupOpenByDefault(g)) } });
+      }
       for (const t of m.tasks) {
         const at = laid.places.get(taskNodeId(t.task.id));
         if (!at) continue;
+        const owner = ownerOf.get(taskNodeId(t.task.id));
+        const shut = owner !== undefined && !openOf.get(owner);
+        const away2 = shut ? { className: c.foldedAway, selectable: false, focusable: false, domAttributes: { 'aria-hidden': true } } : hidden;
         const key = keys.get(t.task.id);
         const mark = marks.get(t.task.id);
         out.push({
@@ -364,8 +448,8 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
           height: at.height,
           measured: { width: at.width, height: at.height },
           draggable: false,
-          ...hidden,
-          data: { view: t, ...(key ? { key } : {}), ...(mark ? { mark } : {}), canStart: startable.has(t.task.id), onStart, selected: selected === t.task.id, linked: linked.has(taskNodeId(t.task.id)), ...(quietAgents ? { quietAgent: true } : {}) },
+          ...away2,
+          data: { view: t, ...(owner ? { inGroup: true } : {}), ...(key ? { key } : {}), ...(mark ? { mark } : {}), canStart: startable.has(t.task.id), onStart, selected: selected === t.task.id, linked: linked.has(taskNodeId(t.task.id)), ...(quietAgents ? { quietAgent: true } : {}) },
         });
       }
       const gate = laid.places.get(gateId(id));
@@ -374,26 +458,32 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
       }
     }
     return out;
-  }, [laid, view, byMs, folded, keys, marks, selected, linked, startable, onStart, onFold, starting, quietAgents]);
+  }, [laid, view, byMs, folded, keys, marks, selected, linked, startable, onStart, onFold, starting, quietAgents, groupsById, openOf, ownerOf, onToggle]);
 
   const edges = useMemo<PlanEdge[]>(() => {
     if (!laid) return [];
     const finished = (id: string): boolean => {
+      const grp = groupsById.get(id);
+      if (grp) return groupFinished(grp);
       const s = byTask.get(id.replace(/^t:/, ''))?.state;
       return s === 'done' || s === 'review' || s === 'canceled' || s === 'planned';
     };
     const titleOf = (id: string): string => `“${byMs.get(id.replace(/^(gate|m):/, ''))?.milestone.title ?? id}”`;
     const working = (id: string): boolean => {
+      const grp = groupsById.get(id);
+      if (grp) return groupWorking(grp);
       const s = byTask.get(id.replace(/^t:/, ''))?.state;
       return s === 'running' || s === 'asking' || s === 'idle';
     };
     // The milestones being worked on now: their lines, and the lines into them, are the current path.
     const open = new Set(view.open.map((m) => m.milestone.id));
-    const now = (e: (typeof shape.edges)[number]): boolean => open.has(e.kind === 'next' ? e.to.replace(/^m:/, '') : (lane.get(e.from) ?? ''));
+    const now = (e: { kind: string; from: string; to: string }): boolean => open.has(e.kind === 'next' ? e.to.replace(/^m:/, '') : (lane.get(e.from) ?? ''));
     // The card you point at (else the one you picked) lights its lines; the others step back.
-    const focus = hot ?? (selected && !selected.startsWith('gate:') ? taskNodeId(selected) : undefined);
+    const focusTask = hot ?? (selected && !selected.startsWith('gate:') ? taskNodeId(selected) : undefined);
+    const focus = focusTask ? (ownerOf.get(focusTask) ?? focusTask) : undefined;
     // Only real lines: blockers inside a milestone (across milestones its gate says what comes first), and each gate into the milestones it unlocks.
-    const shown = shape.edges.filter((e) => (e.kind === 'blocks' ? lane.get(e.from) === lane.get(e.to) && laid.routes.has(e.id) : e.kind === 'next'));
+    const blocks = [...(inner?.lines.values() ?? [])].flat().filter((e) => laid.routes.has(e.id)).map((e) => ({ ...e, kind: 'blocks' as const }));
+    const shown = [...blocks, ...shape.edges.filter((e) => e.kind === 'next')];
     const labelled = new Set<string>();
     // A milestone waiting on several: their lines meet in one join above its lock, and one stem goes on into it.
     const into = new Map<string, string[]>();
@@ -427,7 +517,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
       const route = laid.routes.get(e.id);
       return { id: e.id, source: e.from, target: e.to, type: 'line', data: { kind: 'blocks', state, current: now(e), ...(route ? { route } : {}), ...(look ? { look } : {}) } };
     });
-  }, [laid, shape, lane, byTask, byMs, view, folded, hot, selected]);
+  }, [laid, inner, shape, lane, byTask, byMs, view, folded, hot, selected, groupsById, ownerOf]);
 
   // Framed once laid out: the whole plan if it reads, else the milestones being worked on (else the current one).
   const wrap = useRef<HTMLDivElement>(null);
@@ -481,7 +571,7 @@ function Canvas({ view, keys, selected, onSelect, onStart, startable }: PlanCanv
         zoomOnPinch
         panOnDrag
         // A milestone (open, anywhere but its cards) or its gate: the milestone's details; a card: its task's.
-        onNodeClick={(_e, n) => (n.className === c.foldedAway || (n.type === 'milestone' && n.data.folded) ? undefined : onSelect(n.type === 'gate' ? n.id : n.type === 'milestone' ? gateId(n.id.replace(/^m:/, '')) : n.id.replace(/^t:/, '')))}
+        onNodeClick={(_e, n) => (n.className === c.foldedAway || n.type === 'cluster' || (n.type === 'milestone' && n.data.folded) ? undefined : onSelect(n.type === 'gate' ? n.id : n.type === 'milestone' ? gateId(n.id.replace(/^m:/, '')) : n.id.replace(/^t:/, '')))}
         onNodeMouseEnter={(_e, n) => (n.type === 'task' ? setHot(n.id) : undefined)}
         onNodeMouseLeave={(_e, n) => (n.type === 'task' ? setHot((h) => (h === n.id ? undefined : h)) : undefined)}
         onPaneClick={() => onSelect(undefined)}
@@ -516,17 +606,44 @@ function Glow() {
   return <span ref={glow} className={p.glow} aria-hidden="true" />;
 }
 
+/** A group of tasks that go together: its header (click it to open or fold), its tasks drawn over it as rows. */
+const GroupNode = memo(function GroupNode({ data }: NodeProps<Node<GroupData, 'cluster'>>) {
+  const g = data.group;
+  const total = g.rows.length;
+  const done = g.rows.filter((r) => taskFinished(r.task)).length;
+  const live = groupWorking(g);
+  const over = groupFinished(g);
+  const name = groupTitle(g);
+  return (
+    <div className={cx(c.group, live && c.groupLive, over && c.groupDone)} data-group={data.nodeId} data-open={data.open ? 'true' : 'false'}>
+      <Ends />
+      <button type="button" className={cx(c.groupHead, 'nodrag', 'nopan')} aria-expanded={data.open} title={g.rows.map((r) => r.task.task.title).join('\n')} aria-label={`${name}: ${done} of ${total} tasks done`} onClick={(e) => (e.stopPropagation(), data.onToggle(data.nodeId))}>
+        <span className={c.groupMark}>{over ? <Icon name="check" size={10} /> : live ? <LiveDot /> : null}</span>
+        <span className={c.groupKey}>{g.key}</span>
+        <span className={c.groupName} title={name}>
+          {name}
+        </span>
+        <span className={c.groupCount}>
+          {done}/{total}
+        </span>
+        <Icon name={data.open ? 'chevronUp' : 'chevronDown'} size={12} className={c.foldChevron} />
+      </button>
+    </div>
+  );
+});
+
 const TaskNode = memo(function TaskNode({ data }: NodeProps<Node<TaskData, 'task'>>) {
   const { view: t } = data;
   // A started task says how it's doing now (its step and for how long, or that it stopped).
   const now = useCardClock(t.pulse?.kind === 'working' || t.pulse?.kind === 'command');
   const info = taskWords(t, now);
-  if (COMPACT_STATES.has(t.state)) {
-    // Finished: a slim row (its tick, key and title); its details are a click away.
+  // In a group, what isn't at work or ready to start is a slim row too (waiting, in review, done).
+  if (COMPACT_STATES.has(t.state) || (data.inGroup && !isActive(t))) {
+    // Finished or waiting: a slim row (its tick, key and title); its details are a click away.
     return (
-      <div className={cx(p.task, p[`task_${t.state}`], c.taskCompact, data.selected && p.taskSelected, data.linked && p.taskLinked, data.mark && p.taskMarked)} data-state={t.state} data-linked={data.linked ? 'true' : undefined} aria-label={`${t.task.title}, ${info.label}`}>
+      <div className={cx(p.task, p[`task_${t.state}`], c.taskCompact, data.inGroup && c.taskInGroup, data.selected && p.taskSelected, data.linked && p.taskLinked, data.mark && p.taskMarked)} data-state={t.state} data-linked={data.linked ? 'true' : undefined} aria-label={`${t.task.title}, ${info.label}`}>
         <Ends />
-        <TaskStateIcon state={t.state === 'canceled' ? 'canceled' : 'done'} />
+        <TaskStateIcon state={t.state === 'canceled' ? 'canceled' : COMPACT_STATES.has(t.state) ? 'done' : t.state} />
         <span className={p.taskKey}>{data.key ?? t.task.id}</span>
         <span className={c.compactName} title={t.task.title}>
           {t.task.title}
@@ -818,7 +935,7 @@ const GateNode = memo(function GateNode({ data }: NodeProps<Node<GateData, 'gate
   );
 });
 
-const NODE_TYPES = { task: TaskNode, milestone: MilestoneNode, gate: GateNode } as const;
+const NODE_TYPES = { task: TaskNode, milestone: MilestoneNode, gate: GateNode, cluster: GroupNode } as const;
 
 // ---------------------------------------------------------------- lines
 

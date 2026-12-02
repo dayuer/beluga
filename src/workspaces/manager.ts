@@ -23,8 +23,6 @@ import { dropCodexSessions } from '../agent/runtime/codex/codex-sessions.js';
 import { dropOpenCodeFolder, dropOpenCodeSession } from '../agent/runtime/opencode/sessions.js';
 import { dropCopilotFolder, dropCopilotSession } from '../agent/runtime/copilot/sessions.js';
 import { dropAgyFolder, dropAgySession } from '../agent/runtime/antigravity/sessions.js';
-import { spawnAgyApi } from '../agent/runtime/antigravity/connection.js';
-import { agyApiDataDir } from '../agent/runtime/antigravity/sign-in.js';
 import { addDay, dayKey } from './usage-days.js';
 import type { AgentRef } from '../protocol.js';
 import type { DeletePlan, MergeWait, Project, ProjectGroup, PullHead, ProjectSync, ProjectsConfig, RenameResult, Workspace, WorkspaceRecord, WorkspaceUsage } from './types.js';
@@ -721,6 +719,11 @@ export class WorkspaceManager {
     return g.isAncestor(root, branch, await this.baseOf(root));
   }
 
+  /** Whether a local branch is there. */
+  async hasBranch(projectId: string, branch: string): Promise<boolean> {
+    return g.isCommit(this.repoProject(projectId).root, `refs/heads/${branch}`);
+  }
+
   /** Delete a branch whose work is merged into `into` (git refuses one that isn't, or that's checked out). */
   async dropBranch(projectId: string, branch: string, into: string): Promise<void> {
     const { root } = this.repoProject(projectId);
@@ -1370,16 +1373,11 @@ export class WorkspaceManager {
         if (ws.sessionId) await dropAgySession(ws.sessionId).catch(() => false);
         await dropAgyFolder(sessionsDir).catch(() => 0);
       }
-      if (ws.sessionRuntime === 'antigravity-api') {
-        if (ws.sessionId) await dropAgySession(ws.sessionId, agyApiDataDir()).catch(() => false);
-        await dropAgyFolder(sessionsDir, { connect: spawnAgyApi, dir: agyApiDataDir() }).catch(() => 0);
-      }
     } else if (ws.kind === 'chat' && this.ownSession(ws)) {
       if (ws.sessionRuntime === 'codex') await dropCodexSessions({ threadId: ws.sessionId! }).catch(() => 0);
       else if (ws.sessionRuntime === 'opencode') await dropOpenCodeSession(ws.sessionId!).catch(() => false);
       else if (ws.sessionRuntime === 'copilot') await dropCopilotSession(ws.sessionId!).catch(() => false);
       else if (ws.sessionRuntime === 'antigravity') await dropAgySession(ws.sessionId!).catch(() => false);
-      else if (ws.sessionRuntime === 'antigravity-api') await dropAgySession(ws.sessionId!, agyApiDataDir()).catch(() => false);
       else await dropSession(sessionsDir, ws.sessionId!).catch(() => undefined);
     }
     this.records = this.records.filter((r) => r.id !== id);

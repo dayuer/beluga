@@ -67,7 +67,7 @@
   border: 0;
   border-radius: calc(var(--h) * 0.052);
   background: none;
-  cursor: pointer;
+  cursor: var(--press-cursor);
   pointer-events: auto;
   transform-style: preserve-3d;
   transition: transform 620ms cubic-bezier(0.2, 0.8, 0.2, 1);

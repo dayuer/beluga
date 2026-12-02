@@ -1,4 +1,5 @@
 import type { Method } from '../ipc/api.js';
+import { PHONE_FORK } from '../fork/coverage.js';
 
 /**
  * What your phone may ask your Mac to do: every API method (src/ipc/api.ts) is `phone` or `mac`.
@@ -379,6 +380,7 @@ export const PHONE: Record<Method, Side> = {
   // ---- your stats: the Usage tab's charts and what the composer saw (the phone keeps its plan meters)
   'stats.get': 'mac',
   'stats.leaderboard': 'mac',
+  'stats.refreshUsage': 'mac',
   'stats.note': 'mac',
   'stats.saveImage': 'mac',
   'diagnostics.report': 'mac',
@@ -795,6 +797,8 @@ export const PHONE: Record<Method, Side> = {
   'external.stopAll': 'phone',
   'external.setPaused': 'mac',
   'external.activity': 'phone',
+  // This fork's own methods (src/fork/coverage.ts, docs/fork.md).
+  ...PHONE_FORK,
 };
 
 /** A method the phone may call (unknown names are not). */

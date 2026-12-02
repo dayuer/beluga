@@ -5,6 +5,7 @@ import { useApi } from '../lib/beluga.js';
 import { Group, Row } from './settings-controls.js';
 import s from './settings.module.css';
 import { thisComputer } from '../lib/os-words.js';
+import { errorWords as errorText } from '@beluga/shared/error-text.js';
 
 interface Draft {
   readonly id?: string;
@@ -24,7 +25,6 @@ const FORMATS: ReadonlyArray<{ value: EndpointFormat; label: string; hint: strin
 ];
 
 const blank: Draft = { label: 'Ollama', baseUrl: OLLAMA_URL, key: '', clearKey: false, models: '', hasKey: false, format: 'anthropic' };
-const errorText = (err: unknown): string => (err instanceof Error ? err.message.replace(/^Bad arguments for [\w.]+: /, '') : String(err));
 
 function statusOf(e: EndpointView): { tone: 'ok' | 'warn' | 'error' | 'muted'; words: string } {
   if (e.reachable === undefined) return { tone: 'muted', words: 'Not looked at yet' };
@@ -112,7 +112,7 @@ export function LocalModelsSettings() {
           onChange={(ev) => setDraft({ ...draft, key: ev.target.value })}
         />
         {draft.hasKey && !draft.key ? (
-          <Button size="small" variant="quiet" onClick={() => setDraft({ ...draft, clearKey: !draft.clearKey })}>
+          <Button variant="quiet" onClick={() => setDraft({ ...draft, clearKey: !draft.clearKey })}>
             {draft.clearKey ? 'Keep Key' : 'Remove Key'}
           </Button>
         ) : null}
@@ -123,10 +123,10 @@ export function LocalModelsSettings() {
       </label>
       {error ? <div className={s.endpointError}>{error}</div> : null}
       <div className={s.endpointBar}>
-        <Button size="small" variant="quiet" onClick={() => setDraft(undefined)}>
+        <Button variant="quiet" onClick={() => setDraft(undefined)}>
           Cancel
         </Button>
-        <Button size="small" variant="primary" type="submit" disabled={busy || !draft.label.trim() || !draft.baseUrl.trim()}>
+        <Button variant="primary" type="submit" disabled={busy || !draft.label.trim() || !draft.baseUrl.trim()}>
           {busy ? 'Saving…' : 'Save'}
         </Button>
       </div>
@@ -160,11 +160,11 @@ export function LocalModelsSettings() {
           return (
             <Row key={e.id} label={e.builtIn ? `Ollama on ${thisComputer()}` : e.label} detail={e.builtIn && !e.reachable ? 'Install it from ollama.com, start it with OLLAMA_CONTEXT_LENGTH=32768 ollama serve, and pull a model (ollama pull qwen3-coder).' : `${e.baseUrl}${e.format === 'openai' ? ' · OpenAI format' : ''}${e.hasKey ? ' · key saved' : ''} · ${status.words}`}>
               <Dot tone={status.tone} />
-              <Button size="small" variant="quiet" disabled={busy} onClick={() => edit(e)}>
+              <Button variant="quiet" disabled={busy} onClick={() => edit(e)}>
                 {e.builtIn ? 'Set Up…' : 'Edit…'}
               </Button>
               {e.builtIn ? null : (
-                <Button size="small" variant="quiet" disabled={busy} onClick={() => void run(() => api.env.removeEndpoint(e.id))}>
+                <Button variant="quiet" disabled={busy} onClick={() => void run(() => api.env.removeEndpoint(e.id))}>
                   Remove
                 </Button>
               )}

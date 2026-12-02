@@ -3,7 +3,7 @@ import type { AcpExtension } from '../acp/extension.js';
 import { dropAgyLog, agyLogDir } from './connection.js';
 import { AGY_ASK_TOOL, agyAnswerPrompt, agyQuestion } from './questions.js';
 import { agyRulesFreeDir, rulesFreeArgs } from './rules-free.js';
-import { type AgySignIn, agyApiArgs, agyApiDataDir, agySignInEnv } from './sign-in.js';
+import { agySignInEnv } from './sign-in.js';
 import { agyFailure, agyModel, agyThought, systemMeta } from './run-parts.js';
 import { agyBrainDir, agyDataDir, dropAgySession, tidyAgyData } from './sessions.js';
 import { agyDialect, belugaToolOf } from './tools.js';
@@ -17,19 +17,16 @@ export interface AgyExtensionOptions {
   readonly dataDir?: string;
   /** The Antigravity CLI's executable; unset: findAgy(). */
   readonly bin?: string;
-  /** Which of the two it is (sign-in.ts): your Google account (the default) or a Gemini API key. */
-  readonly signIn?: AgySignIn;
 }
 
 /**
  * What Antigravity does past ACP, for the core: its instructions in its system prompt (`_meta`), its
  * thinking levels, its tools' names, its own notes, its ask_question, /compact, its failures in its
  * own words, its quota (its own /usage, headless), what its looks leave behind, and its sign-in
- * (sign-in.ts): on your Google account it's yours to drive alone; on an API key, a folder of its own.
+ * (sign-in.ts): your Google account, never one your shell's variables pick.
  */
 export function antigravityExtension(opts: AgyExtensionOptions = {}): AcpExtension {
-  const api = opts.signIn === 'api-key';
-  const data = opts.dataDir ?? (api ? agyApiDataDir() : agyDataDir());
+  const data = opts.dataDir ?? agyDataDir();
   return {
     instructions: (text) => systemMeta(`${text}\n\n${AGY_MCP_NOTE}`),
     // Over HTTP, as before the core: agy takes MCP servers over HTTP without saying so in its initialize.
@@ -42,7 +39,7 @@ export function antigravityExtension(opts: AgyExtensionOptions = {}): AcpExtensi
     },
     // Its notes folder, by either path: agy may name it through Beluga's Gemini folder (rules-free.ts), a link to the same one.
     ownNote: (sessionId, file) =>
-      [data, ...(opts.dataDir || api ? [] : [path.join(agyRulesFreeDir(), 'antigravity-cli')])].some((dir) => {
+      [data, ...(opts.dataDir ? [] : [path.join(agyRulesFreeDir(), 'antigravity-cli')])].some((dir) => {
         const rel = path.relative(agyBrainDir(sessionId, dir), file);
         return !rel.startsWith('..') && !path.isAbsolute(rel);
       }),
@@ -55,14 +52,13 @@ export function antigravityExtension(opts: AgyExtensionOptions = {}): AcpExtensi
     // Your Claude Code's MCP servers too (but for the ones its own config has), and the first turn waits until they've connected.
     ownerMcp: () => agyOwnMcpNames(),
     mcpReady: (names, since) => agyMcpReady(names, since),
-    // On your Google account, agy is yours to drive alone (sign-in.ts).
     failure: agyFailure,
     tidy: () => tidyAgyData(data),
     dropSession: (sessionId) => dropAgySession(sessionId, data),
     afterLook: (pid) => dropAgyLog(pid, agyLogDir(data)),
-    // Your project's rules, not Antigravity's global ones; on an API key, its own folder.
-    launch: () => (api ? agyApiArgs() : rulesFreeArgs()),
+    // Your project's rules, not Antigravity's global ones.
+    launch: () => rulesFreeArgs(),
     // What picks its sign-in is its own, never inherited from your shell.
-    environment: (env) => agySignInEnv(api ? 'api-key' : 'google', env),
+    environment: (env) => agySignInEnv(env),
   };
 }

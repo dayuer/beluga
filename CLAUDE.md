@@ -35,14 +35,18 @@ daemon or the Mac app, check the phone too, in the same change:
     how much they typed is logged (never what). Only terminals of your worktrees; gated by
     `SINCE.terminal`.
   - **Still never:** editing, diffs, git writes beyond Merge, settings, or secrets.
-- The phone's look (`packages/companion/lib/theme.ts`): soft pastels and icons, never glows or
-  neon. Headers and toolbars are solid with a hairline once scrolled, never a gradient fade. One main action on the surface; advanced options go behind the ••• / long-press sheet or
+- The phone's look (`packages/companion/lib/theme.ts`, and for both screens `docs/design.md`):
+  the Mac's neutral greys, with color only where it means something (amber needs you, red is a
+  problem, blue is a link or the accent, green is done or online). Icons are one ink, in a quiet
+  neutral circle; never glows or neon. Headers and toolbars are solid with a hairline once scrolled, never a gradient fade. One main action on the surface; advanced options go behind the ••• / long-press sheet or
   Settings › Advanced, never as extra buttons.
 
 ## Also kept in step
 
 - `docs/parity.md` lists every command, UI action, menu and API method with where the Mac shows it
   (`tests/parity.test.ts`).
+- How the screens look and read: `docs/design.md` (colors only from tokens, one main action,
+  plurals inline), with words from `docs/glossary.md`; `tests/design-guards.test.ts` checks what it can.
 - The core stays free of UI code (`tests/boundaries.test.ts`); what the screens import stays
   browser-safe (`tests/browser-safe.test.ts`), and `src/companion/protocol.ts` too: zod only.
 
@@ -108,3 +112,54 @@ a Mac it ends with a `Tested-on: macOS <tree>` line. Put that line, as it is, at
 commit message, and commit every file it tested (nothing changed since the run). When CI runs macOS
 on a PR (one that changes how the tests run), it skips it for that commit (`scripts/local-pass.mjs`). No line
 (a failure, part of the suite, a file changed during the run) means don't add one.
+
+## Working in this fork (dayuer/beluga)
+
+This section is the fork's own; keep it last so upstream syncs merge cleanly.
+
+- **`main` is upstream's, exactly.** It only ever fast-forwards to `upstream/main`
+  (`git fetch upstream && git push origin upstream/main:main`); nothing of the fork is committed
+  on it. What upstream has already merged gets no branch of its own here.
+- **Two branches besides `main`** (`docs/fork.md`, "分支"). `topic/fixes` prepares work for
+  upstream, on `upstream/main` and written the way upstream would take it: fixes, the Chinese in
+  upstream's `zh-CN.json`, the Mac's native work (since 2026-11-24 it holds what `topic/chinese` and
+  `topic/native` did). `topic/plans` is the whole fork: it merges `topic/fixes` and holds
+  everything else that differs from upstream `main` (fork structure and registries, build numbers,
+  the sync script, the `fork/` overlays, native sheets and alerts, Plan Settings and the
+  fork's other features, the fork's docs). `fork/base` is retired: its content is on `topic/plans`.
+  Synon Studio (clients, federation, My Sharing) is its own repository since 2026-11-18,
+  `~/sproot/synon-studio`, built on `topic/plans`.
+- **Which branch?** Work going upstream, already in upstream's form, goes on `topic/fixes`, then
+  that branch is merged into `topic/plans`. Everything else that differs from upstream goes
+  straight on `topic/plans`. When `topic/fixes` and `topic/plans` hold the same thing in two
+  forms (the fork's overlay and upstream's), `topic/plans` keeps its own until upstream merges
+  the PR; then upstream `main` wins and the fork's copy goes.
+- **New work** goes in its own worktree and PR into the branch it belongs on; merge, never
+  rebase: they're pushed. A branch is deleted once it's merged, after an annotated tag
+  `archive/<branch>` at its tip; the merge commit says `Absorbed-Branch:` and `Upstream:`
+  (`docs/fork.md`, "收编的分支与归档 tag"). To take one back to upstream:
+  `git switch -c <branch> archive/<branch>`.
+- **`topic/fixes` and `topic/plans` hold only their differences from `main`, never a merge of
+  it** (2026-12-01): `topic/fixes` is `upstream/main` plus its differences, `topic/plans` is
+  `topic/fixes` plus the fork's own, and no commit of either merges `main`.
+- **Syncing upstream**: fetch it, then in a scratch worktree merge `upstream/main` into a copy of the
+  branch, settle the conflicts (what upstream has taken is upstream's, the fork's copy goes) and
+  test. Then make the branch again: its tree committed on top of `upstream/main`
+  (`git commit-tree <tree> -p upstream/main`; `topic/plans` on the new `topic/fixes`), after an
+  annotated tag `archive/<branch>-<date>` at the old tip. That rewrites pushed history: it is
+  force-pushed (`--force-with-lease`) only on the owner's word.
+- **Builds come from `topic/plans` only** (it has `topic/fixes`): a clean worktree,
+  `npm run app:build`. `build-number.json` holds the last number used; the build takes the next
+  and the new number is committed to `topic/plans`. One build number per distinct code.
+- **One session writes in a checkout at a time.** Parallel work goes in its own worktree, and every
+  worktree ends merged or removed. Never leave uncommitted changes behind for another session.
+- **Everything of Beluga stays inside the repository's folder** (`~/sproot/beluga`). A worktree,
+  whatever it is for, is `git worktree add .worktrees/<name> <branch>` from the main checkout:
+  never a sibling folder (`../beluga-<name>`), never a temp or scratch directory. `/.worktrees/`
+  is ignored in `.git/info/exclude` (not `.gitignore`: `main` is upstream's). Scratch files, notes
+  and build outputs go in the repository's ignored paths too, not beside it.
+- **One PR per piece of work.** Fold small fixes into the open PR instead of opening another; the
+  build-number change goes in the same PR as the code it ships.
+- **Merges and pushes follow the owner's word.** When the request already says to merge or push
+  (for example "测好就合并"), do it without stopping; otherwise finish the PR and ask once.
+- Nothing goes to upstream (`beluga-labs/beluga`) unless the owner asks for it in this session.
