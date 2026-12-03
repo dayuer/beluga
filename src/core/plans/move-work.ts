@@ -7,7 +7,7 @@ import type { LogItem, Store } from '../store.js';
 import type { WorkspaceController } from '../workspace-controller.js';
 import { commitAll, tryGit } from '../../workspaces/git.js';
 import type { Plan, PlanMove } from './model.js';
-import { type MoveCheck, type PlanPackage, landHistory, landPlan, moveBlocked, moveRunning, planBranches, planIssueIds } from './move.js';
+import { type HandoffNote, type MoveCheck, type PlanPackage, landHistory, landPlan, moveBlocked, moveRunning, moveRunningChannels, planBranches, planIssueIds } from './move.js';
 import { dropBranches, sendBranches, takeBranches } from './move-git.js';
 import type { Plans } from './plans.js';
 import type { PlanView } from './progress.js';
@@ -29,9 +29,26 @@ export interface PlanMoverDeps {
   readonly settle: (planId: string) => void;
   readonly me: () => Actor;
   readonly now?: () => number;
+  /** Ask your Claude in a conversation (its request's id, when it can say) and stop it there: what Stop and Move uses. */
+  readonly askClaude?: (prompt: string, channel: string) => string | void;
+  readonly stopRun?: (channel: string) => void;
+  /** How long Stop and Move waits for one agent to stop, and to write its note (tests make these short). */
+  readonly stopMs?: number;
+  readonly noteMs?: number;
 }
 
 const WS = 'ws:';
+
+/** An agent's run is over (not queued, started or waiting on you). */
+const SETTLED = new Set(['done', 'error', 'denied', 'interrupted', 'canceled', 'cancelled']);
+
+const handoffPrompt = (plan: string): string =>
+  [
+    `The plan “${plan}” is moving to another computer, and the work here stops now. Don't start anything new.`,
+    '',
+    '1. Commit what you have on your branch, even half done (a work-in-progress commit is fine).',
+    '2. Reply with a hand-off note for the agent that picks this up there, which has not seen this conversation: what is done, what is half done and where (files, branch), what to do next, and anything it must know (a failing test, a decision, a trap). Plain text, under 300 words.',
+  ].join('\n');
 
 /** What a landing package must look like (it's from your own computer, but it's checked like any input). */
 const Package = z
@@ -42,6 +59,7 @@ const Package = z
     issues: z.array(z.object({ id: z.string(), key: z.string(), number: z.number(), status: z.string(), blockedBy: z.array(z.string()), related: z.array(z.string()), proof: z.array(z.unknown()), activity: z.array(z.unknown()) }).passthrough()).max(2000),
     files: z.record(z.string(), z.object({ name: z.string().max(255), data: z.string() })),
     project: z.object({ name: z.string(), origin: z.string().optional() }),
+    handoff: z.array(z.object({ label: z.string().max(200), text: z.string().max(4000) })).max(100).optional(),
     git: z.union([z.object({ branches: z.array(z.string().regex(/^[\w./-]+$/)).max(200), via: z.literal('origin') }), z.object({ branches: z.array(z.string().regex(/^[\w./-]+$/)).max(200), via: z.literal('bundle'), bundle: z.string() })]).optional(),
   })
   .passthrough();
@@ -54,7 +72,7 @@ export class PlanMover {
   }
 
   /** Packed to go, kept for your app to fetch in pieces → its token and how many pieces. */
-  async packOut(id: string, opts: { readonly commit?: boolean; readonly to: string }): Promise<{ readonly token: string; readonly chunks: number }> {
+  async packOut(id: string, opts: { readonly commit?: boolean; readonly to: string; readonly handoff?: readonly HandoffNote[] }): Promise<{ readonly token: string; readonly chunks: number }> {
     return this.transfers.send(await this.pack(id, opts), 'This plan');
   }
 
@@ -84,10 +102,40 @@ export class PlanMover {
   }
 
   /**
+   * Stop and Move: what's at work in the plan stops now, and each task's or milestone's agent is
+   * asked for a hand-off note (it commits what it has, then writes what's done, half done and
+   * next), waited for a short while. → the notes, which your app hands to `pack`. A conversation
+   * that didn't stop or write in time gets a line saying so, never a wait with no end.
+   */
+  async handoff(id: string): Promise<readonly HandoffNote[]> {
+    const plan = this.deps.plans.need(id);
+    const view = this.deps.view(plan);
+    const channels = moveRunningChannels(view, this.deps.busy);
+    if (!channels.length || !this.deps.stopRun) return [];
+    for (const c of channels) this.deps.stopRun(c.channel);
+    const until = this.now() + (this.deps.stopMs ?? 15_000);
+    while (channels.some((c) => this.deps.busy(c.channel)) && this.now() < until) await sleep(50);
+    const title = (plan.body ?? plan.draft)?.title ?? 'plan';
+    const asked = channels.filter((c) => c.note && this.deps.askClaude).map((c) => ({ ...c, request: this.deps.askClaude!(handoffPrompt(title), c.channel) }));
+    const done = new Map<string, string>();
+    const end = this.now() + (this.deps.noteMs ?? 3 * 60_000);
+    while (done.size < asked.length && this.now() < end) {
+      for (const a of asked) {
+        if (done.has(a.channel)) continue;
+        const item = this.deps.store.getState().log.find((l) => l.type === 'agent' && (a.request ? l.requestId === a.request : false)) as { status?: string; text?: string } | undefined;
+        if (item?.status && SETTLED.has(item.status)) done.set(a.channel, (item.text ?? '').trim());
+      }
+      if (done.size < asked.length) await sleep(100);
+    }
+    for (const a of asked) if (!done.has(a.channel) && a.request) this.deps.stopRun(a.channel);
+    return asked.map((a) => ({ label: a.label, text: (done.get(a.channel) || 'It stopped before it could write a note: its branch has whatever it had committed, and the plan says where each task stands.').slice(0, 4000) }));
+  }
+
+  /**
    * Packed to go (nothing here changes, but for `commit`: changes not committed in its worktrees,
    * committed as you said). Refused while anything runs in it, or with changes you weren't asked about.
    */
-  async pack(id: string, opts: { readonly commit?: boolean; readonly to: string }): Promise<PlanPackage> {
+  async pack(id: string, opts: { readonly commit?: boolean; readonly to: string; readonly handoff?: readonly HandoffNote[] }): Promise<PlanPackage> {
     const plan = this.deps.plans.need(id);
     const c = await this.check(id);
     if (c.blocked) throw new Error(c.blocked);
@@ -106,6 +154,7 @@ export class PlanMover {
       files: carryProofFiles(issues),
       project: c.project,
       ...(branches ? { git: branches } : {}),
+      ...(opts.handoff?.length ? { handoff: opts.handoff } : {}),
     };
   }
 
@@ -128,7 +177,7 @@ export class PlanMover {
       if (!ws) throw new Error('Couldn’t make the plan’s conversation here');
       chat = ws.id;
       const at = this.now();
-      ctl.manager.saveHistory(ws.id, landHistory(pkg.home.items, pkg.plan.home, `${WS}${ws.id}`, from.name, at));
+      ctl.manager.saveHistory(ws.id, landHistory(pkg.home.items, pkg.plan.home, `${WS}${ws.id}`, from.name, at, pkg.handoff));
       const by = this.deps.me();
       const moved = prepareMoved(this.deps.board.state(), pkg.issues, { projectId, ...this.deps.board.keysFor(projectId), from: from.name, by, at });
       this.deps.board.putMoved(moved.issues, pkg.files);
@@ -202,4 +251,5 @@ export class PlanMover {
   }
 }
 
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const upFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

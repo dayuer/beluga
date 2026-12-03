@@ -523,6 +523,7 @@ export const MACHINE: Record<Method, MachineSide> = {
   'plans.remove': 'drive',
   'plans.setStyle': 'drive',
   'plans.moveCheck': 'drive',
+  'plans.moveHandoff': 'drive',
   'plans.movePack': 'drive',
   'plans.moveChunk': 'drive',
   'plans.moveReceive': 'drive',

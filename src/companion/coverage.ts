@@ -516,6 +516,7 @@ export const PHONE: Record<Method, Side> = {
   'plans.remove': 'mac',
   'plans.setStyle': 'mac',
   'plans.moveCheck': 'mac',
+  'plans.moveHandoff': 'mac',
   'plans.movePack': 'mac',
   'plans.moveChunk': 'mac',
   'plans.moveReceive': 'mac',

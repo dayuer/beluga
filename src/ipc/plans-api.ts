@@ -98,8 +98,10 @@ export const PLANS_API = {
   // Move To another computer (BLG-806), as your app runs it (src/machines/move-plan.ts). Here: whether it
   // can move now → { blocked?, running, dirty, paused, project }.
   'plans.moveCheck': { args: z.tuple([id]) },
+  // Stop and Move: what's at work stops, each agent writes a hand-off note → [{ label, text }], given to movePack.
+  'plans.moveHandoff': { args: z.tuple([id]) },
   // Packed to go (changes not committed in its worktrees committed only with commit) → { token, chunks }.
-  'plans.movePack': { args: z.tuple([id, z.object({ commit: z.boolean().optional(), to: z.string().min(1).max(80) }).strict()]) },
+  'plans.movePack': { args: z.tuple([id, z.object({ commit: z.boolean().optional(), to: z.string().min(1).max(80), handoff: z.array(z.object({ label: z.string().max(200), text: z.string().max(4000) }).strict()).max(100).optional() }).strict()]) },
   // One piece of a packed plan (the last one lets it go here).
   'plans.moveChunk': { args: z.tuple([z.string().uuid(), z.number().int().min(0).max(200)]) },
   // There: one piece of it coming in (its number, how many in all, the piece).

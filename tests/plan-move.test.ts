@@ -209,20 +209,22 @@ describe('what Move To asks first (BLG-806)', () => {
   const check = (over: object = {}) => ({ running: [], dirty: [], paused: false, project: { name: 'bob-api' }, ...over });
   const fake = (answers: Array<Record<string, unknown>>) => {
     const calls: string[] = [];
+    const packed: unknown[] = [];
     let i = 0;
     const from: MoveCaller = {
       async call(method: string, ...args: unknown[]) {
         calls.push(args.length && typeof args[1] === 'boolean' ? `${method}:${args[1]}` : method);
         if (method === 'plans.moveCheck') return answers[Math.min(i++, answers.length - 1)];
-        if (method === 'plans.movePack') return { token: 't', chunks: 1 };
+        if (method === 'plans.movePack') return (packed.push(args[1]), { token: 't', chunks: 1 });
+        if (method === 'plans.moveHandoff') return [{ label: 'BLG-1', text: 'Half done: the parser. Next: tests.' }];
         if (method === 'plans.moveChunk') return '{}';
         return null;
       },
     };
     const to: MoveCaller = { call: async (method: string) => (calls.push(`to:${method}`), method === 'plans.moveLand' ? { id: 'pl_1' } : null) };
-    return { from, to, calls };
+    return { from, to, calls, packed };
   };
-  const run = (f: ReturnType<typeof fake>, opts: { pause?: boolean; commit?: boolean } = {}) =>
+  const run = (f: ReturnType<typeof fake>, opts: { pause?: boolean; stop?: boolean; commit?: boolean } = {}) =>
     movePlan({ from: f.from, to: f.to, planId: 'pl_1', fromPlace: { name: 'This Mac' }, toPlace: { name: 'build-box' }, projectThere: async () => 'p', sleep: async () => undefined, ...opts });
 
   it('Move To when nothing runs; Pause and Move when something does', async () => {
@@ -236,6 +238,13 @@ describe('what Move To asks first (BLG-806)', () => {
     const waits = fake([check({ running: ['the agent doing “Fast”'] }), check({ running: ['the agent doing “Fast”'], paused: true }), check({ paused: true })]);
     await run(waits, { pause: true });
     expect(waits.calls).toEqual(['plans.moveCheck', 'plans.setPaused:true', 'plans.moveCheck', 'plans.moveCheck', 'plans.movePack', 'plans.moveChunk', 'to:plans.moveReceive', 'to:plans.moveLand', 'plans.moveDone', 'to:plans.setPaused']);
+  });
+
+  it('Move stops what runs, takes each agent’s hand-off note along and commits, without asking', async () => {
+    const f = fake([check({ running: ['BLG-1'], dirty: ['BLG-1'] }), check({ paused: true })]);
+    await run(f, { stop: true });
+    expect(f.calls.slice(0, 4)).toEqual(['plans.moveCheck', 'plans.setPaused:true', 'plans.moveHandoff', 'plans.moveCheck']);
+    expect(f.packed[0]).toMatchObject({ commit: true, handoff: [{ label: 'BLG-1' }] });
   });
 
   it('asks about changes not committed, and commits them only when you say so', async () => {
