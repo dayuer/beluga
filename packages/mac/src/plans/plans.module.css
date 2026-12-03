@@ -154,6 +154,7 @@
   min-height: 0;
 }
 .listBar {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -183,6 +184,7 @@
   color: var(--text-3);
 }
 .rows {
+  container-type: inline-size;
   list-style: none;
   margin: 0;
   padding: 10px 12px 24px;
@@ -239,6 +241,33 @@
   text-align: right;
   font-size: 12px;
   color: var(--text-3);
+}
+
+/* A narrow list (a split pane, a small window): the row drops its bar and its time, lets the
+   title and the line under it run to two lines, and keeps the status beside them. */
+@container (max-width: 520px) {
+  .row {
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .row .bar,
+  .rowWhen {
+    display: none;
+  }
+  .rowTitle,
+  .rowSub {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rowTitle {
+    line-height: 1.35;
+  }
+  .rowSub {
+    line-height: 1.4;
+  }
 }
 
 /* ---------- A plan's page ---------- */
