@@ -108,7 +108,9 @@ export function PlansView() {
         )}
         <SharedPlansList projectId={here.id} />
         {/* The same project's plans on your computers (BLG-785). */}
-        <RemotePlans project={here.name} />
+        <div className={v.remote}>
+          <RemotePlans project={here.name} />
+        </div>
       </div>
     </div>
   );
