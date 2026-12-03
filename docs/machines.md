@@ -185,9 +185,11 @@ the computer is offline. Secrets are never kept. Forgetting a computer clears wh
   got ready there if needed, the .env is asked about as for any new worktree, and the old one is
   archived once the new one is there (**Continued on …** in its details). Your next message there
   picks up the conversation.
-- **A plan's ⋯ › Move To ▸** moves it between milestones (**Pause and Move** while something runs in
-  it; **Commit Them and Move** when its worktrees have changes not committed). It lands paused and
-  resumes there if it was running; the old copy stays as its record (**Moved to …**).
+- **A plan's ⋯ › Move To ▸** moves it between milestones, at once. What's at work in it stops; each
+  task's or milestone's agent commits what it has and writes a hand-off note (what's done, half
+  done and next), which goes with the plan into its conversation there, and any change not
+  committed is committed too. It lands paused and resumes there if it was running; the old copy
+  stays as its record (**Moved to …**).
 - **A sentinel's ⋯ › Move To ▸** moves it, its runs, kept numbers and dashboard tiles, so an
   always-on computer watches for you. Its sources are checked with that computer's variables, and
   it's turned on there if it was on and nothing stands in the way; otherwise it waits there,

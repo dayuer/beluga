@@ -191,6 +191,8 @@ export class PlansWork {
         this.pilot.schedule();
       },
       me: () => this.me(),
+      askClaude: (prompt, channel) => deps.askClaude(prompt, channel, true),
+      ...(deps.stopRun ? { stopRun: deps.stopRun } : {}),
       ...(deps.now ? { now: deps.now } : {}),
     });
     // A task of a plan: its worktree's Claude knows the plan and what runs beside it.

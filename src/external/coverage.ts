@@ -670,6 +670,7 @@ export const EXTERNAL_ACCESS: Record<Method, ExternalAccess> = {
   'machines.upload.put': { refused: COMPUTERS },
   'machines.upload.send': { refused: COMPUTERS },
   'plans.moveCheck': { refused: COMPUTERS },
+  'plans.moveHandoff': { refused: COMPUTERS },
   'plans.moveChunk': { refused: COMPUTERS },
   'plans.moveDone': { refused: COMPUTERS },
   'plans.moveLand': { refused: COMPUTERS },

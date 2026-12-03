@@ -1,4 +1,4 @@
-import type { MoveCheck } from '../core/plans/move.js';
+import type { HandoffNote, MoveCheck } from '../core/plans/move.js';
 import type { Plan } from '../core/plans/model.js';
 
 /**
@@ -25,7 +25,7 @@ export interface MovePlace {
   readonly name: string;
 }
 
-export type MoveStep = 'checking' | 'pausing' | 'waiting' | 'getting-ready' | 'packing' | 'sending' | 'landing' | 'finishing';
+export type MoveStep = 'checking' | 'pausing' | 'stopping' | 'waiting' | 'getting-ready' | 'packing' | 'sending' | 'landing' | 'finishing';
 
 export interface MovePlanInput {
   readonly from: MoveCaller;
@@ -37,6 +37,11 @@ export interface MovePlanInput {
   readonly projectThere: (project: MoveCheck['project']) => Promise<string>;
   /** Pause and Move: pause it and wait for what's at work to finish its turn. */
   readonly pause?: boolean;
+  /**
+   * Move (the default): pause it and stop what's at work now; each agent commits what it has and
+   * writes a hand-off note, which goes with the plan. Its changes not committed are committed too.
+   */
+  readonly stop?: boolean;
   /** Commit Them and Move: changes not committed in its worktrees are committed first. */
   readonly commit?: boolean;
   readonly onStep?: (step: MoveStep, words: string) => void;
@@ -72,9 +77,9 @@ const list = (items: readonly string[]): string => (items.length > 1 ? `${items.
 const upFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** What Move To asks before it moves (none: it can go now). */
-export function moveQuestion(check: MoveCheck, opts: { readonly pause?: boolean; readonly commit?: boolean }): MoveAsk | undefined {
-  if (check.running.length && !opts.pause) return new MoveAsk('running', check.running, `${upFirst(list(check.running))} ${check.running.length === 1 ? 'is' : 'are'} at work: pause the plan and move it once ${check.running.length === 1 ? 'it finishes its' : 'they finish their'} turn?`);
-  if (check.dirty.length && !opts.commit) return new MoveAsk('dirty', check.dirty, `${upFirst(list(check.dirty))} ${check.dirty.length === 1 ? 'has' : 'have'} changes not committed: commit them on the branch and move it?`);
+export function moveQuestion(check: MoveCheck, opts: { readonly pause?: boolean; readonly stop?: boolean; readonly commit?: boolean }): MoveAsk | undefined {
+  if (check.running.length && !opts.pause && !opts.stop) return new MoveAsk('running', check.running, `${upFirst(list(check.running))} ${check.running.length === 1 ? 'is' : 'are'} at work: pause the plan and move it once ${check.running.length === 1 ? 'it finishes its' : 'they finish their'} turn?`);
+  if (check.dirty.length && !opts.commit && !opts.stop) return new MoveAsk('dirty', check.dirty, `${upFirst(list(check.dirty))} ${check.dirty.length === 1 ? 'has' : 'have'} changes not committed: commit them on the branch and move it?`);
   return undefined;
 }
 
@@ -109,6 +114,13 @@ export async function movePlan(input: MovePlanInput): Promise<Moved> {
       step('pausing', 'Pausing the plan…');
       await from.call('plans.setPaused', planId, true);
     }
+    let handoff: readonly HandoffNote[] = [];
+    if (input.stop && check.running.length) {
+      step('stopping', `Stopping ${list(check.running)} and asking for hand-off notes…`);
+      handoff = (await from.call('plans.moveHandoff', planId)) as HandoffNote[];
+      check = (await from.call('plans.moveCheck', planId)) as MoveCheck;
+      if (check.blocked) throw new Error(check.blocked);
+    }
     const until = now() + (input.waitMs ?? MOVE_WAIT_MS);
     while (check.running.length) {
       if (now() > until) throw new Error(`${upFirst(list(check.running))} didn’t finish in time: the plan stays on ${fromPlace.name}`);
@@ -117,11 +129,11 @@ export async function movePlan(input: MovePlanInput): Promise<Moved> {
       check = (await from.call('plans.moveCheck', planId)) as MoveCheck;
       if (check.blocked) throw new Error(check.blocked);
     }
-    if (check.dirty.length && !input.commit) throw moveQuestion(check, { pause: true })!;
+    if (check.dirty.length && !input.commit && !input.stop) throw moveQuestion(check, { pause: true })!;
     step('getting-ready', `Finding ${check.project.name} on ${toPlace.name}…`);
     const projectId = await input.projectThere(check.project);
     step('packing', 'Packing the plan, its tasks and its branches…');
-    const packed = (await from.call('plans.movePack', planId, { ...(input.commit ? { commit: true } : {}), to: toPlace.name })) as { token: string; chunks: number };
+    const packed = (await from.call('plans.movePack', planId, { ...(input.commit || input.stop ? { commit: true } : {}), ...(handoff.length ? { handoff } : {}), to: toPlace.name })) as { token: string; chunks: number };
     await sendOver(from, to, 'plans', packed, (words) => step('sending', words), toPlace.name);
     step('landing', `Setting it up on ${toPlace.name}…`);
     landed = (await to.call('plans.moveLand', packed.token, projectId, { ...(fromPlace.id ? { id: fromPlace.id } : {}), name: fromPlace.name, at: now() })) as Plan;

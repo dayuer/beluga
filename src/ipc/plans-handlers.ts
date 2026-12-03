@@ -43,6 +43,7 @@ export const PLANS_HANDLERS = {
   'plans.remove': (s, id) => needPlans(s).remove(id),
   'plans.setStyle': (s, text) => needPlans(s).setStyle(text),
   'plans.moveCheck': (s, id) => needPlans(s).mover.check(id),
+  'plans.moveHandoff': (s, id) => needPlans(s).mover.handoff(id),
   'plans.movePack': (s, id, opts) => needPlans(s).mover.packOut(id, opts),
   'plans.moveChunk': (s, token, n) => needPlans(s).mover.chunk(token, n),
   'plans.moveReceive': (s, token, n, total, data) => needPlans(s).mover.receive(token, n, total, data),

@@ -25,6 +25,14 @@ export interface PlanPackage {
   readonly project: { readonly name: string; readonly origin?: string };
   /** The branches its work is on, and how they travel: pushed to origin, or in a bundle (base64). */
   readonly git?: PlanBranches;
+  /** What its agents wrote when the move stopped them, for the agents that carry on there (one note per stopped agent). */
+  readonly handoff?: readonly HandoffNote[];
+}
+
+/** A stopped agent's hand-off note: what it was doing (a task key or milestone title) and what it wrote. */
+export interface HandoffNote {
+  readonly label: string;
+  readonly text: string;
 }
 
 export type PlanBranches = { readonly branches: readonly string[]; readonly via: 'origin' } | { readonly branches: readonly string[]; readonly via: 'bundle'; readonly bundle: string };
@@ -63,6 +71,26 @@ export function moveRunning(view: PlanView, busy: (channel: string) => boolean):
     if (checker && !m.run.passedAt && busy(`ws:${checker}`)) out.push(`the check of “${m.milestone.title}”`);
   }
   return [...new Set(out)];
+}
+
+/**
+ * The conversations of what's at work in a plan now, each with what to call it: its milestones'
+ * agents, its tasks' own, its checkers. Stop and Move stops these and asks each (but the plan's
+ * own agent, whose conversation goes along) for a hand-off note.
+ */
+export function moveRunningChannels(view: PlanView, busy: (channel: string) => boolean): Array<{ readonly channel: string; readonly label: string; readonly note: boolean }> {
+  const out = new Map<string, { channel: string; label: string; note: boolean }>();
+  const add = (channel: string | undefined, label: string, note: boolean): void => {
+    if (channel && !out.has(channel)) out.set(channel, { channel, label, note });
+  };
+  add(busy(view.plan.home) ? view.plan.home : undefined, 'the plan’s agent', false);
+  for (const m of view.milestones) {
+    if (m.agentNow && m.agent) add(`ws:${m.agent.worktree}`, `“${m.milestone.title}”`, true);
+    for (const t of m.tasks) if ((t.state === 'running' || t.state === 'asking') && t.worktree && t.worktree !== m.agent?.worktree) add(`ws:${t.worktree}`, t.issue?.key ?? `“${t.task.title}”`, true);
+    const checker = m.run.checker;
+    if (checker && !m.run.passedAt && busy(`ws:${checker}`)) add(`ws:${checker}`, `the check of “${m.milestone.title}”`, false);
+  }
+  return [...out.values()];
 }
 
 /** The board tasks a plan takes along: every task of its approved body and its draft, and its epics. */
@@ -132,10 +160,11 @@ export function landPlan(plan: Plan, to: Landing): Plan {
 }
 
 /** Its conversation as it lands: the same items in the new channel, and a line saying where it came from. */
-export function landHistory(items: readonly LogItem[], from: string, to: string, fromName: string, at: number): LogItem[] {
+export function landHistory(items: readonly LogItem[], from: string, to: string, fromName: string, at: number, handoff: readonly HandoffNote[] = []): LogItem[] {
   return [
     ...items.map((l) => (l.channel === from ? ({ ...l, channel: to } as LogItem) : l)),
     { id: `moved-${at}`, type: 'system', channel: to, text: `This plan moved here from ${fromName}. Its agent here starts fresh with the plan and this conversation.`, ts: at, level: 'info' } as LogItem,
+    ...handoff.map((h, i) => ({ id: `moved-${at}-hand-${i}`, type: 'system', channel: to, text: `Hand-off from ${h.label}, written by its agent before the move:\n\n${h.text}`, ts: at + i + 1, level: 'info' }) as LogItem),
   ];
 }
 
