@@ -87,7 +87,7 @@ export function LiveDot() {
 /** A plan's milestones as a row of segments, each filled as far as it got. */
 export function MilestoneBar({ items }: { items: ReadonlyArray<{ readonly id: string; readonly title: string; readonly state: string; readonly share: number }> }) {
   return (
-    <span className={p.bar} role="img" aria-label={items.map((m) => `${m.title}: ${Math.round(m.share * 100)}%`).join(', ')}>
+    <span className={p.bar} style={items.length > 12 ? { gap: 1 } : undefined} role="img" aria-label={items.map((m) => `${m.title}: ${Math.round(m.share * 100)}%`).join(', ')}>
       {items.map((m) => (
         <span key={m.id} className={cx(p.barSegment, p[`seg_${m.state}`])} title={m.title}>
           <span className={p.barFill} style={{ width: `${Math.round(m.share * 100)}%` }} />

@@ -48,3 +48,14 @@
 .noneYet > span {
   flex: 1;
 }
+
+/* Your computers' plans: inset like the rows above, the heading in line with their words. */
+.remote {
+  padding: 0 16px 24px;
+}
+.remote:empty {
+  display: none;
+}
+.remote section > div:first-child {
+  padding-left: 10px;
+}
