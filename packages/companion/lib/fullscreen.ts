@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { Platform } from 'react-native';
+import { isTabletDevice } from './fork/studio/layout';
 import type { Graph, View as ViewSpec } from './render';
 import type { BlockAt } from '../components/render/data';
 
@@ -26,5 +27,5 @@ export function openFull(f: Full): void {
 /** Upright (the whole app), or free to turn (the full-screen page). Nothing to do on the web. */
 export function allowTurning(on: boolean): void {
   if (Platform.OS === 'web') return;
-  void (on ? ScreenOrientation.unlockAsync() : ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)).catch(() => undefined);
+  void (on || isTabletDevice() ? ScreenOrientation.unlockAsync() : ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)).catch(() => undefined);
 }

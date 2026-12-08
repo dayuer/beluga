@@ -1,5 +1,6 @@
 import type { AgentRef } from '../../protocol.js';
 import { agentName } from '../../shared/agent-label.js';
+import { forkTaskAgent } from '../../fork/workforce/task-chip.js';
 
 /**
  * The agent a plan's task card names, with its model (Mac: packages/mac/src/plans/TaskAgentChip.tsx).
@@ -46,7 +47,7 @@ export function taskAgentSeen(
   }
   if (!plan) return { ran: false };
   const project = st.projects.find((p) => p.id === plan.projectId)?.name;
-  const own = t.issue?.agent ?? plan.agent ?? (project ? st.prefs.projectAgents?.[project] : undefined);
+  const own = t.issue?.agent ?? plan.agent ?? (project ? st.prefs.projectAgents?.[project] : undefined) ?? forkTaskAgent(plan, t, st);
   return { ...(own ? { agent: own } : {}), ran: false };
 }
 

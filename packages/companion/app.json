@@ -29,7 +29,7 @@
     },
     "ios": {
       "bundleIdentifier": "sh.ratel.beluga",
-      "supportsTablet": false,
+      "supportsTablet": true,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Beluga writes down what you say on this phone, so you can ask your Mac by voice. Nothing you say leaves the phone.",
         "NSAppTransportSecurity": {

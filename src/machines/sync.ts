@@ -102,6 +102,7 @@ export const LOCAL_SETTINGS = [
   'capabilities',
   // The language your agents answer in follows this Mac's own window (Settings › General keeps it per computer).
   'replyLanguage',
+  'workforce',
 ] as const satisfies ReadonlyArray<keyof Settings>;
 
 /** What Settings calls each synced setting, for a conflict said in words. */

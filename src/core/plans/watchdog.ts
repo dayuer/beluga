@@ -298,6 +298,7 @@ export interface WatchdogDeps {
    * waited there (taken out of its queue, in order) so the wake carries them.
    */
   readonly takeOver?: (channel: string) => Promise<readonly string[]>;
+  readonly onLimit?: import('../../fork/workforce/types.js').WorkforceOnLimit;
   readonly now?: () => number;
 }
 
@@ -419,6 +420,7 @@ export class TaskWatchdog {
       const { stall, woken, limitUntil: until } = assess({ run, asking: t.state === 'asking', ...(alive !== undefined ? { alive } : {}), now, ...(this.noRun.has(channel) ? { seenAt: this.noRun.get(channel)! } : {}), ...(talkedAt !== undefined ? { talkedAt } : {}) });
       if (until !== undefined && run) {
         if (w?.resumed === run.requestId) continue; // resumed already; its run is on its way
+        if (room > 0 && this.deps.onLimit?.task(plan, t, channel, until, run, (why) => this.wake(plan, t, t.issue!, channel, stall!, run, why, { counts: false }))) { room--; continue; }
         // Continuing on its own is off (Settings, this chat, or this session): it waits for you. Its line follows the switch.
         const off = !this.limitResumes(channel, until);
         if (off || now < until + LIMIT_MARGIN_MS || room <= 0) {
@@ -477,6 +479,7 @@ export class TaskWatchdog {
     // A run of its that didn't crash: a later crash is retried again.
     if (run && !failure && run.status !== 'error') this.homeCrashed.delete(plan.id);
     if (!run || !failure || this.homeResumed.has(run.requestId)) return;
+    if (failure.kind === 'usage_limit' && this.deps.onLimit?.home(plan, run, limitUntil(run, failure), () => this.homeResumed.add(run.requestId))) return;
     const retry = failure.kind === 'crash' && now - run.lastAt >= CRASH_RETRY_MS && !this.homeCrashed.has(plan.id);
     const back = failure.kind === 'usage_limit' && now >= limitUntil(run, failure) + LIMIT_MARGIN_MS && this.limitResumes(plan.home, limitUntil(run, failure));
     if (!retry && !back) return;

@@ -383,6 +383,7 @@ export interface BoardTools {
   note(key: string | undefined, text: string): string;
   relate(key: string | undefined, relation: 'blocked_by' | 'blocks' | 'related', other: string, remove?: boolean): string;
   attachProof(key: string | undefined, proof: { readonly kind: 'image' | 'url' | 'file' | 'graph' | 'text'; readonly title: string; readonly path?: string; readonly url?: string; readonly body?: string }): string;
+  consultSpecialist?(input: import('../fork/workforce/types.js').ConsultInput): Promise<string>;
 }
 
 /** What a friend's task may look at on this Mac (see agent/task-tools.ts). */

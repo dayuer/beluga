@@ -12,7 +12,19 @@ const rows = (pane: SettingsPane, group: string, list: ReadonlyArray<readonly [s
 const group = (pane: SettingsPane, label: string, detail?: string, keywords?: string): Entry => ({ pane, label, isGroup: true, ...(detail ? { detail } : {}), ...(keywords ? { keywords } : {}) });
 
 /** `after`: the upstream group (in the same pane) this block comes after. */
-export const FORK_SETTINGS: ReadonlyArray<{ readonly after: string; readonly entries: readonly Entry[] }> = [];
+export const FORK_SETTINGS: ReadonlyArray<{ readonly after: string; readonly entries: readonly Entry[] }> = [
+  {
+    after: 'Usage limits',
+    entries: [
+      group('claude', 'Workforce', 'Automatic task dispatch, model profiles and quota shift rotation.', 'workforce auto dispatch model profile tier domain quota limit shift handover'),
+      ...rows('claude', 'Workforce', [
+        ['Dispatch tasks and rotate on usage limits', 'Assigns tasks by domain and hands work to the next available model when a usage limit is hit.', 'auto route dispatch quota limit rest shift handover pipeline'],
+        ['Cross-review new plan drafts', 'Another model family reviews new plan drafts before execution.', 'cross review draft verify异构审查'],
+        ['Model profiles', 'Customized tiers or roster switches on this computer.', 'reset model profiles tier domain roster'],
+      ]),
+    ],
+  },
+];
 
 /** Upstream's list with each fork block after its group's last row (at the end when that group is gone). */
 export function withForkSettings(base: readonly Entry[], blocks = FORK_SETTINGS): Entry[] {

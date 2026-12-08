@@ -19,11 +19,13 @@ import { startWidgets } from '../lib/widgets';
 // Loaded at once: sends that waited while your Mac was away go when it answers, whatever is on screen.
 import '../lib/sends';
 import { allowTurning } from '../lib/fullscreen';
+import { useRootWebStyle } from '../components/fork/studio/StudioNavRail';
 import { color, stroke } from '../lib/theme';
 
 /** The app: one store (lib/store.ts), a stack of screens over the tabs, toasts on top. */
 export default function Root() {
   const scheme = useScheme();
+  const webStyle = useRootWebStyle();
   useEffect(() => {
     // The cache holds nothing a new launch uses; saved files are checked when the link opens.
     startSaved();
@@ -69,7 +71,7 @@ export default function Root() {
         <KeyboardProvider>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         {/* A new theme fades in over the old background: no flash. */}
-        <Animated.View entering={FadeIn.duration(240)} style={{ flex: 1, ...(Platform.OS === 'web' ? { maxWidth: 520, width: '100%', alignSelf: 'center' } : {}) }}>
+        <Animated.View entering={FadeIn.duration(240)} style={[{ flex: 1 }, webStyle]}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg }, animation: 'slide_from_right', gestureEnabled: true }}>
             <Stack.Screen name="index" options={{ animation: 'none' }} />
             <Stack.Screen name="pair" options={{ animation: 'fade' }} />

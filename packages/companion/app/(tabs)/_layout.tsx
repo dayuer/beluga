@@ -1,9 +1,11 @@
 import { Tabs } from 'expo-router';
+import { StudioTabsLayout } from '../../components/fork/studio/StudioNavRail';
 import { TabBar } from '../../components/TabBar';
 import { color } from '../../lib/theme';
 
 /** Home · Work · [Ask] · Chats · People, with the bar drawn by the app (components/TabBar.tsx). */
-export default function TabsLayout() {
+export default StudioTabsLayout;
+export function UpstreamTabsLayout() {
   return (
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.bg }, animation: 'shift' }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />

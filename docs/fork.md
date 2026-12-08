@@ -320,3 +320,18 @@ M9 合并后 `sync-upstream --report` 在这个分支上查出的未登记文件
 
 检查器的视图标签（改动 · 文件 · 草稿 · 信息）原来由 fork 在 `native-look.css` 里画成居中、等宽的分段；2026-11-21 同步上游 3.7.0 时删掉，现在是上游 Dockview 的标签（beluga-labs/beluga#596）。
 
+### 智能体排班与限额轮班工场（2026-12-01，`src/fork/workforce/`）
+
+本机接入的每个智能体与模型都有自己的能力档位、成本性质与擅长领域，按任务性质自动分派；达到用量上限时对应配额桶自动下线休息，由在岗模型立即接替推进，并支持初稿异构交叉会审与任务中 `consult_specialist` 跨界只读会诊（见 `docs/superpowers/specs/2026-12-01-workforce-design.md`）。核心与界面实现均在 `src/fork/workforce/` 与 `packages/mac/src/fork/workforce/`，上游文件只留接入点：
+
+- 设置与状态同步：`src/shared/settings-schema.ts`、`src/machines/sync.ts`、`src/core/store.ts`、`src/ipc/api.ts`、`packages/mac/src/dialogs/Settings.tsx`、`tests/mac-settings-search.test.ts`（及 `packages/mac/src/fork/settings-index.ts`、`packages/mac/src/i18n/zh-CN.json`）
+- 计划自动分派、任务卡预览与全岗位限额换班：`src/core/plans/task-agent.ts`、`src/core/plans/pilot.ts`、`src/core/plans/watchdog.ts`、`src/core/plans/work.ts`、`src/core/board/launch.ts`
+- 任务启动选人与跨界只读会诊工具：`src/core/board/work.ts`、`src/agent/types.ts`、`src/agent/board-tools.ts`、`src/agent/policy.ts`
+
+### Studio 手机与 Pad 双端融合工作台（2026-12-06，`packages/companion/*/fork/studio/`）
+
+Studio 前端只做手机与 Pad 版（不做 Mac 桌面端），合入 `packages/companion/`：手机端采用 Bento 总览 + 筛选胶囊 + 行内拍板 + 底部 52pt 新需求主按钮；Pad 横屏（`width >= 900`）切换为左侧 72pt 导航窄轨 + 上半 `5:7` 多态白模/交付预览舞台 + 下半 `8:4` 双列项目联动与工人排班/交付物双页签。实现均在 `packages/companion/lib/fork/studio/` 与 `packages/companion/components/fork/studio/`，上游文件只留极薄接入点：
+
+- 平板支持与旋转解锁：`packages/companion/app.json`、`packages/companion/lib/fullscreen.ts`、`packages/companion/app/_layout.tsx`
+- 双端页签导航轨与 B+C 融合首页挂载：`packages/companion/app/(tabs)/_layout.tsx`、`packages/companion/app/(tabs)/index.tsx`
+

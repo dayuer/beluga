@@ -2,6 +2,7 @@ import { tool, toolSuite } from './tool-kit.js';
 import { z } from 'zod';
 import { DEFAULT_LABELS } from '../core/board/labels.js';
 import type { BoardTools } from './types.js';
+import { consultSpecialistToolDef } from '../fork/workforce/consult-tool.js';
 
 /**
  * The task board as Claude's tools (server `beluga_board`), in your own runs (and a trusted friend's,
@@ -169,6 +170,7 @@ export function createBoardToolDefs(board: BoardTools) {
       { key, kind: z.enum(['image', 'url', 'file', 'graph', 'text']), title: z.string().min(1).max(120), path: z.string().max(4096).optional(), url: z.string().url().max(2000).optional(), body: z.string().max(60_000).optional() },
       (a) => guarded(() => board.attachProof(a.key, { kind: a.kind, title: a.title, ...(a.path ? { path: a.path } : {}), ...(a.url ? { url: a.url } : {}), ...(a.body ? { body: a.body } : {}) })),
     ),
+    ...(board.consultSpecialist ? [consultSpecialistToolDef((input) => board.consultSpecialist!(input))] : []),
   ];
 }
 

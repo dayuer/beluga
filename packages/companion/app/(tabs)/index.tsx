@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { StudioHome } from '../../components/fork/studio/StudioHome';
 import { ChevronRight, Eye, Laptop, MessagesSquare, Settings, Workflow } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -23,7 +24,8 @@ import { color, TAB_BAR_H } from '../../lib/theme';
  * Home: your Mac and its state at the top, then what needs you (a stack of cards), what's running,
  * tasks waiting for your review, and your allowance (outputs live with their conversations).
  */
-export default function Home() {
+export default StudioHome;
+export function UpstreamHome() {
   const insets = useSafeAreaInsets();
   const { scrolled, onScroll } = useScrolled();
   const [usageOpen, setUsageOpen] = useState(false);

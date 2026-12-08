@@ -3,6 +3,7 @@ import { COPY_KINDS, COPY_MODES } from '../shared/worktree-copy.js';
 import { AgentRef, ClaudeAnswer, GuestCan, WsRole } from '../protocol.js';
 import { EmojiSchema } from '../shared/reactions.js';
 import { ARCHIVE_SETTLED_DAYS_MAX, BRANCH_PREFIX_RE, EFFORTS, KEEP_AWAKE, LOW_POWER, NotifySettings, RUN_ON, SETTLE_IDLE_DAYS_MAX, START_MODES, THEMES, ThreadLimitsSchema, TRUST_LEVELS } from '../shared/settings-schema.js';
+import { WorkforceSettings } from '../fork/workforce/schema.js';
 import { NamingRules, PR_TITLE_RULE_MAX } from '../shared/naming.js';
 import { AUTO_COMPACT_MAX, AUTO_COMPACT_MIN } from '../shared/context-usage.js';
 import { PARALLEL_RUNS_MAX, PARALLEL_RUNS_MIN } from '../shared/run-slots.js';
@@ -143,6 +144,7 @@ export const PrefsPatch = z
     scratchFolder: bool,
     // The Mac's language, sent by its main window (null: no rule).
     replyLanguage: z.enum(REPLY_LANGUAGES).nullable().optional(),
+    workforce: WorkforceSettings.nullable().optional(),
     writingStyle: z.enum(WRITING_STYLES),
     subagents: z.enum(['full', 'compact', 'hidden']),
     hiddenButtons: z.array(z.string().max(40)).max(40),

@@ -87,6 +87,7 @@ export interface PilotDeps {
   readonly structure?: (plan: Plan) => void;
   /** How long a plan may sit quiet with Claude's work left before Beluga moves it along (default RESCUE_MS). */
   readonly rescueMs?: number;
+  readonly workforce?: import('../../fork/workforce/types.js').WorkforcePilot;
 }
 
 /** How many times the head Claude is asked to fix one task's combining conflict before it waits for you. */
@@ -301,6 +302,7 @@ export class PlanPilot {
       ...(deps.alive ? { alive: deps.alive } : {}),
       ...(deps.takeOver ? { takeOver: deps.takeOver } : {}),
       ...(deps.promote ? { promote: deps.promote } : {}),
+      ...(deps.workforce?.onLimit ? { onLimit: deps.workforce.onLimit } : {}),
       ...(deps.now ? { now: deps.now } : {}),
     });
     this.off = deps.store.onAction((a: Action) => {
@@ -866,6 +868,7 @@ export class PlanPilot {
       }
       const fresher = this.handed.has(key);
       this.handed.delete(key);
+      this.deps.workforce?.beforeNext?.(plan, m, ready, channel);
       this.deps.askClaude(milestoneNextPrompt(view, m, ready, fresher ? 'new' : 'continue'), channel, false);
       this.sentOn.set(key, { sig, ...this.after(channel), count: sent?.sig === sig ? sent.count + 1 : 1 });
       this.deps.plans.note(plan.id, 'note', `sent the agent doing “${m.milestone.title}” on to ${ready[0]!.issue!.key} “${ready[0]!.task.title}”`, { kind: 'beluga' });

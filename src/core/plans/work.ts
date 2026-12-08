@@ -71,6 +71,7 @@ export interface PlansWorkDeps {
    * another runtime gets the recent conversation with the next message (a quiet switch, BLG-592).
    */
   readonly followAgent?: (channel: string, agent: AgentRef | undefined) => void;
+  readonly workforce?: import('../../fork/workforce/types.js').WorkforcePilot & import('../../fork/workforce/types.js').WorkforceRoles;
 }
 
 const WS = 'ws:';
@@ -128,12 +129,12 @@ export class PlansWork {
         ? {
             reviewChat: async (plan: Plan) => {
               const ws = await deps.controller!.newChat(plan.projectId, `Review: ${planTitle(plan)}`.slice(0, 40), undefined, { quiet: true });
-              const checker = roleAgent(plan, 'checker');
+              const checker = deps.workforce?.role(plan, 'checker') ?? roleAgent(plan, 'checker');
               if (ws && checker) deps.controller!.manager.setAgent(ws.id, checker);
               return ws?.id;
             },
             chatAgent: (chat: string, plan: Plan) => {
-              const checker = roleAgent(plan, 'checker');
+              const checker = deps.workforce?.role(plan, 'checker') ?? roleAgent(plan, 'checker');
               if (checker) deps.controller!.manager.setAgent(chat, checker);
             },
           }
@@ -161,7 +162,7 @@ export class PlansWork {
             // On the plan's checker (BLG-982), else its builder (BLG-503); none picked: the project's.
             checkerChat: async (plan, milestone) => {
               const ws = await deps.controller!.newChat(plan.projectId, `Check: ${milestone.title}`.slice(0, 40), undefined, { quiet: true });
-              const checker = roleAgent(plan, 'checker');
+              const checker = deps.workforce?.role(plan, 'checker', milestone) ?? roleAgent(plan, 'checker');
               if (ws && checker) deps.controller!.manager.setAgent(ws.id, checker);
               return ws?.id;
             },
@@ -177,6 +178,7 @@ export class PlansWork {
       ...(deps.cancel ? { cancel: deps.cancel } : {}),
       ...(deps.forYou ? { forYou: deps.forYou } : {}),
       ...(deps.rescueMs !== undefined ? { rescueMs: deps.rescueMs } : {}),
+      ...(deps.workforce ? { workforce: deps.workforce } : {}),
       structure: (plan) => this.structure(plan.id),
     });
     this.mover = new PlanMover({
@@ -227,7 +229,7 @@ export class PlansWork {
     const plan = this.plans.create({ projectId, home, goal, ...rest }, this.me());
     // Its conversation plans on the planner picked, else the agent picked for its work (a new conversation: nothing to hand off).
     // One this Mac can't run would fail the first turn, so your default plans it and the plan keeps the pick.
-    const planner = roleAgent(plan, 'planner');
+    const planner = this.deps.workforce?.role(plan, 'planner') ?? roleAgent(plan, 'planner');
     if (planner && runsHere(this.deps.store.getState().runtimes, planner)) controller.manager.setAgent(chat.id, planner);
     else if (planner) this.deps.store.dispatch({ type: 'system', channel: home, text: `${agentName(planner)} isn’t set up on ${THIS_COMPUTER}, so your default agent plans this.`, level: 'warn' });
     if (!opts.quiet) this.deps.intend({ type: 'navigate', view: { kind: 'plan', id: plan.id } });

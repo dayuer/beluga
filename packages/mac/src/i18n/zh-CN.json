@@ -13271,5 +13271,18 @@
  "Standalone": "独立",
  "sub-tasks": "个子任务",
  "step": "个步骤",
- "In order": "依次"
+ "In order": "依次",
+ "Workforce": "智能体排班",
+ "Dispatch tasks and rotate on usage limits": "按任务性质自动分派并在达到限额时换班",
+ "Assigns each task by its domain, complexity and cost. When a model hits its usage limit, it rests until reset and the next available model takes over at once.": "按任务的领域、复杂度与成本匹配模型；某个模型达到用量上限时立即下线休息，由下一位在岗模型当场接替，流水线不停。",
+ "Cross-review new plan drafts": "新计划初稿异构交叉会审",
+ "A model from another vendor checks each new plan draft for gaps and task boundaries before work starts.": "开工前由另一家厂商的模型交叉审查计划初稿的遗漏与任务边界。",
+ "Frontier": "旗舰推理",
+ "Workhorse": "主力编码",
+ "Fast": "轻量高速",
+ "On duty": "在岗",
+ "Off roster": "已停派",
+ "Model profiles": "模型画像",
+ "Customized tiers or roster switches on this computer.": "这台电脑上自定义过的档位与排班开关。",
+ "Reset Profiles": "恢复默认画像"
 }

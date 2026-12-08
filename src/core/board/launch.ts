@@ -40,6 +40,7 @@ import { TeamPlans } from '../team/plan-share.js';
 import { TeamEnv } from '../team/env-share.js';
 import { envRecord } from '../../shared/env-vars.js';
 import { blackbox } from '../blackbox/recorder.js';
+import { launchWorkforce } from '../../fork/workforce/launch.js';
 
 /**
  * Start the board and plans for the daemon (the Mac app's Beluga): tasks in ~/.beluga/board.json,
@@ -125,10 +126,13 @@ export function launchBoard(host: BoardHost): () => void {
   const plans = new Plans({ store, dir, now: () => Date.now() - back });
   // Made after the plans' work (it moves the plan along), told by its forYou hook.
   let decisions: PlanDecisions | undefined;
-  const planWork = new PlansWork({
+  let planWorkRef: PlansWork | undefined;
+  const workforce = launchWorkforce({ session, store, plans, boardWork: work, getPlanWork: () => planWorkRef, now: () => Date.now() - back });
+  const planWork = (planWorkRef = new PlansWork({
     store,
     plans,
     board: work,
+    workforce,
     ...(session.workspaces ? { controller: session.workspaces } : {}),
     askClaude: (prompt, channel, echo, chain) => session.askForPlan(prompt, channel, echo, chain),
     intend: (intent) => session.intend(intent),
@@ -148,7 +152,7 @@ export function launchBoard(host: BoardHost): () => void {
     forYou: () => decisions?.sync(true),
     // The plan's conversation runs on the agent picked for its work, switched as its own picker switches it.
     followAgent: (channel, agent) => void session.workbench?.setAgent(channel, agent, 'quiet'),
-  });
+  }));
   attachPlans(session, planWork);
   // A plan task that's yours: a decision card in the plan's conversation, never a worktree.
   decisions = new PlanDecisions({
@@ -231,6 +235,7 @@ export function launchBoard(host: BoardHost): () => void {
     sync.useTeam(undefined);
     decisions?.stop();
     standIn.stop();
+    workforce.stop();
     detachPlans(session);
     planWork.stop();
     detachIssues(session);

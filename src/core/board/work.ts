@@ -69,6 +69,7 @@ export class BoardWork {
   private briefExtra: (issue: Issue) => string = () => '';
   /** A run's own instructions (a plan milestone's worktree): see setRunBrief. */
   private runBrief: (channel: string) => { readonly brief: string; readonly current?: Issue } | undefined = () => undefined;
+  private workforce?: import('../../fork/workforce/types.js').BoardWorkforce;
   /** Tasks Claude is writing from a description (by id): starting one waits for its words. */
   private readonly drafts = new Map<string, Promise<void>>();
 
@@ -154,6 +155,10 @@ export class BoardWork {
   /** Something to add to the instructions of a run doing a task (Plans adds the plan it's part of). */
   setBriefExtra(fn: (issue: Issue) => string): void {
     this.briefExtra = fn;
+  }
+
+  setWorkforce(wf: import('../../fork/workforce/types.js').BoardWorkforce | undefined): void {
+    this.workforce = wf;
   }
 
   stop(): void {
@@ -372,8 +377,9 @@ export class BoardWork {
     const ticket = { projectId: issue.projectId, name, issueId: issue.id };
     this.expecting.push(ticket);
     let ws: Workspace | undefined;
+    const pickedAgent = opts.agent ?? issue.agent ?? this.workforce?.pickAgent(issue);
     try {
-      const agent = opts.agent ?? issue.agent;
+      const agent = pickedAgent;
       ws = await controller.newWorktree(issue.projectId, name, { ...(opts.base ? { base: opts.base } : {}), ...(opts.quiet ? { quiet: true } : {}), ...(agent ? { agent } : {}) });
     } finally {
       const at = this.expecting.indexOf(ticket);
@@ -392,7 +398,7 @@ export class BoardWork {
     };
     if (Object.keys(patch).length) this.board.update(issue.id, patch, opts.by ?? this.me());
     // An epic whose sub-tasks run in other repos: a worktree in each, and this one's Claude works in all of them.
-    const along = await this.startAlong(this.board.need(issue.id), name, opts.agent ?? issue.agent);
+    const along = await this.startAlong(this.board.need(issue.id), name, pickedAgent);
     if (opts.prompt) this.deps.askClaude(opts.prompt(this.board.need(issue.id), ws), `${WS}${ws.id}`, opts.shown);
     else if (opts.claude) this.deps.askClaude(startPrompt(this.board.need(issue.id), along.map((w) => this.repoName(w.projectId) ?? w.name)), `${WS}${ws.id}`);
     return ws.id;
@@ -477,7 +483,8 @@ export class BoardWork {
     this.expecting.push(ticket);
     let ws: Workspace | undefined;
     try {
-      ws = await controller.newWorktree(first.projectId, slug, { ...(opts.base ? { base: opts.base } : {}), ...(opts.quiet ? { quiet: true } : {}), ...(opts.agent ? { agent: opts.agent } : {}) });
+      const agent = opts.agent ?? first.agent ?? this.workforce?.pickAgent(first);
+      ws = await controller.newWorktree(first.projectId, slug, { ...(opts.base ? { base: opts.base } : {}), ...(opts.quiet ? { quiet: true } : {}), ...(agent ? { agent } : {}) });
     } finally {
       const at = this.expecting.indexOf(ticket);
       if (at >= 0) this.expecting.splice(at, 1);
@@ -963,6 +970,7 @@ export class BoardWork {
         const next = board.addProof(pick(key).id, proof, by());
         return `Attached “${proof.title}” to ${next.key}`;
       },
+      ...(!home && !external && this.workforce?.consult ? { consultSpecialist: (input: import('../../fork/workforce/types.js').ConsultInput) => this.workforce!.consult!(channel, input) } : {}),
     };
   }
 }

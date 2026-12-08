@@ -13,6 +13,7 @@ import { BRANCH_PREFIX_DEFAULT, BRANCH_PREFIX_RE } from './branch-prefix.js';
 import { NamingRules, PR_TITLE_RULE_MAX } from './naming.js';
 import { WRITING_STYLE_DEFAULT, WRITING_STYLES } from './writing-style.js';
 import { coercePerKind, coerceSound, DEFAULT_SOUND, DEFAULT_VOLUME, PerKindSounds, SoundChoice } from './notify-sound.js';
+import { WorkforceSettings } from '../fork/workforce/schema.js';
 
 // Settings as data (no file access), so the reducer and the clients can use them anywhere.
 
@@ -140,6 +141,8 @@ export const Settings = z.object({
   defaultAgent: AgentRef.optional(),
   /** A project's own default agent (by project name), over `defaultAgent` for work in that project. */
   projectAgents: z.record(z.string().min(1).max(80), AgentRef).optional(),
+  /** Fork: model profiles, automatic task dispatch and quota shift handover. */
+  workforce: WorkforceSettings.optional(),
   /** What new worktrees' branches start with (`beluga/<name>`); empty: no prefix. */
   branchPrefix: z.string().regex(BRANCH_PREFIX_RE).catch(BRANCH_PREFIX_DEFAULT),
   /** How pull request titles are written, in your words (for every project without a rule of its own; BLG-1033). */
